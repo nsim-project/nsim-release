@@ -1,0 +1,98 @@
+# nSIM 的 systemd 单元（裸机部署）。
+#
+# 安装步骤见 docs/ops/install.md 的「Linux:裸机(systemd)」一节，简版：
+#
+#     install -m 0644 deploy/systemd/nsim.service /etc/systemd/system/nsim.service
+#     systemctl daemon-reload && systemctl enable --now nsim
+#     curl -fsS http://127.0.0.1:7575/ready
+#
+# # 为什么要有它
+#
+# 此前裸机上是 `setsid ./nsim &` 起的，**宿主一重启进程就没了** —— 2026-08-09
+# 因此停过约 1 小时 20 分，直到有人手工重新部署。崩溃也一样没人拉起。
+# Restart=always 把这两个洞一起堵上。
+#
+# # 与「恢复备份后自重启」的关系
+#
+# 确认恢复备份时进程会优雅关闭后 `exec` 自己（cmd/nsim/main.go 的 reexec）——
+# **同一个 PID**，systemd 看来服务从没停过，不会触发 Restart、也不会与它抢着拉起。
+# 两种机制互不干扰。
+
+[Unit]
+Description=nSIM 模组管理与代理服务
+# 要等网络栈起来：启动后即可能建立 VoWiFi 隧道或同步运营商配置。
+# 模组本身不必等 —— 设备靠 udev 热插拔发现，晚插进来的照样会被接管。
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+# **工作目录有实质意义**：库固定落 data/nsim.db、日志落 logs/app.log，
+# 都是相对路径。换目录等于换了一个空库。
+WorkingDirectory=/opt/nsim
+ExecStart=/opt/nsim/nsim -c /opt/nsim/config/config.yaml
+
+# ── 权限 ────────────────────────────────────────────────────────────
+#
+# **以 root 运行。** 逐项需要的权限：
+#
+#   SO_BINDTODEVICE（代理按网卡绑定出站）     CAP_NET_RAW
+#   给 wwan/qmimux 配地址、路由、拉起网卡       CAP_NET_ADMIN
+#   写 /sys/class/net/*/qmi/raw_ip 等 sysfs     root（文件属主是 root，cap 不够）
+#   USB 端口卡死自愈写端口 disable 属性         root（同上，见 usb_port_recovery.go）
+#   打开 /dev/ttyUSB*、/dev/cdc-wdm*            dialout 组 / root（cdc-wdm 默认只有 root）
+#   起 qmi-proxy（libqmi，abstract socket）      与 nsim 同用户即可
+#
+# sysfs 那两项决定了「非 root + capability」只能跑一个残缺版：数据面切 raw_ip 失败
+# 就拨不上号，而这种失败在日志里看起来像模组问题。所以默认给 root。
+#
+# 要收紧的方向（自行评估后再改，改完逐项回归上表）：
+#   User=nsim + SupplementaryGroups=dialout
+#   AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
+#   udev 规则把 cdc-wdm* 与相关 sysfs 属性授权给 nsim 组
+User=root
+Group=root
+
+# ── 生命周期 ────────────────────────────────────────────────────────
+Restart=always
+# 别立刻重来：崩溃退出时进程来不及释放模组侧的 QMI 客户端，给模组几秒收尾；
+# 也避免配置写坏这类「一起就崩」的情形把日志刷成每秒一轮。
+RestartSec=5
+# 进程收 SIGTERM 走优雅关闭：自动化 → API → 通知 → 代理 → 语音网关 → 设备池 → sing-box。
+KillSignal=SIGTERM
+# **必须大于进程自己的 12 秒关停硬上限**（main.go 的 shutdownHardLimit）。
+#
+# 设备池要给每台设备发 VoWiFi 去注册、释放 QMI/IMSA 客户端；被 SIGKILL 打断的话
+# client-id 留在模组上不释放，连续几次之后整台设备 NoMemory、只有复位模组能救。
+# 进程超时后会自己先释放控制面再退出，systemd 这边要留够它走完的时间。
+TimeoutStopSec=20
+# qmi-proxy 等子进程要收，但**必须等主进程走完优雅关闭之后**（mixed：SIGTERM 只给
+# 主进程，它退出后其余进程一律 SIGKILL）。它们由 nsim 按需拉起，留下来只会占着控制口。
+#
+# 不能用 control-group：SIGTERM 同时打到 qmi-proxy，它先退，nsim 释放 QMI 客户端时
+# 写 proxy 报 broken pipe，客户端 ID 就漏在模组上。2026-10-19 14:07 部署后 5925 / 5414
+# 关机日志「关机时拆除 IMS 承载失败 … write unix @->@qmi-proxy: broken pipe」，
+# 新进程分配 WDA 客户端报 CTL error 3、主机侧 VoLTE 起不来，只能复位模组。
+KillMode=mixed
+# 每张卡一组代理实例、每条出站连接一个 fd，再加 SSE 长连接与 sing-box —— 默认的
+# 1024 在多卡跑代理时不够。
+LimitNOFILE=65536
+
+# ── 日志 ────────────────────────────────────────────────────────────
+#
+# stdout / stderr 进 journald（`journalctl -u nsim -f`），journald 自己有容量上限，
+# 不需要另配轮转。应用日志另有一份 logs/app-YYYY-MM-DD.log，按天轮转、默认保留 30 天。
+#
+# 两份内容重复。config.yaml 里 `log.stdout: false` 可以只留文件那份（journald 里
+# 仍有 panic 与启动早期输出）；保持默认则两边都能查。都可以，看你习惯用哪个。
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nsim
+
+# 不设 HTTP_PROXY / HTTPS_PROXY：会被 Go 的 http.DefaultTransport 全局接管，
+# 与内置的按设备 / 按卡归属选路冲突。
+# 如需覆写系统时区，取消下一行注释并改成你的时区：
+# Environment=TZ=Asia/Shanghai
+
+[Install]
+WantedBy=multi-user.target

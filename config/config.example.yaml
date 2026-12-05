@@ -1,0 +1,435 @@
+# nSIM 配置示例
+#
+# 用法：拷一份成 config/config.yaml（或 systemd 部署下的 /opt/nsim/config/config.yaml），
+# 按需改，然后 `chmod 600` —— 里面有 Web 口令与备份口令。
+#
+#     cp config/config.example.yaml config/config.yaml && chmod 600 config/config.yaml
+#
+# 这份文件**覆盖了全部配置项**：internal/platform/config/example_test.go 会把它与
+# Config 结构体逐键对账，结构体加了字段而这里没写、或这里多了结构体没有的键，测试都会红。
+# 所以它同时是「到底能配什么」的唯一完整清单。
+#
+# # 哪些东西**不在**这里（别找了）
+#
+# 按 docs/architecture/data-model.md §6 的真源三条规则，config.yaml 只放「进程形态」——
+# 起进程之前就要知道、且不该能被 API 改的东西。下面这些都在数据库里，经界面 / API 改：
+#
+#   - 卡策略（上网、VoWiFi、VoLTE、飞行模式、APN、IP 版本）：card_policies 表，**按 ICCID**，
+#     策略跟着卡走，换卡 / 切 eSIM profile 自动跟随。默认策略是飞行模式。
+#   - 通知渠道（Telegram / 飞书 / QQ / Webhook / Bark / Email / PushPlus）：notification_channels 表。
+#   - 代理实例、上游节点、短信路由规则、自动化脚本、数据保留策略：各自的表。
+#
+# 实验开关（调试域之外的 RTP/SDP 那些）在内存里，重启回默认是期望行为。
+#
+# # 写错了会怎样
+#
+# 没有字段接收的键（拼错的、重构残留的）启动时逐条列出完整路径（如 backup.passphrse、
+# devices[0].apn），打到 stderr 并记进 logs/app.log；只告警，不报错、不阻塞启动。
+
+# ── HTTP 服务与日志级别 ──────────────────────────────────────────────
+server:
+  # 监听地址或端口。写 7575 / ":7575" 监听全部网卡；部署在反向代理（如 Nginx/Caddy/Tailscale Serve）
+  # 后面时推荐写成 "127.0.0.1:7575" 仅监听本机回环。默认 7575。
+  # 容器的 HEALTHCHECK（nsim -healthcheck）读的就是这一项，会跟着变；文档里手打的 curl 示例要自己换端口。
+  port: 7575
+  # 允许采信 X-Forwarded-For / X-Real-IP 的反向代理 IP 或 CIDR 列表（如 ["127.0.0.1", "10.0.0.0/8"]）。
+  # 默认留空（不信任任何代理，仅使用直连 TCP 对端地址），防止直连场景被伪造来源 IP 绕过登录限流与审计记录。
+  trusted_proxies: []
+  # 打开 Debug 级日志（影响全部模块的既有日志），并让 gin 跑在 debug 模式。默认 false。
+  debug: false
+  # 启动即开启的数据面调试域，逗号分隔，如 "rtp,esp"；"all" 全开，留空关闭。
+  # 与 debug 是两回事：debug 管日志**级别**，这一项打开的是平时完全不打的逐包/逐帧细节。
+  # 运行时可经 POST /api/system/debug 改、不必重启；写在这里只为了排查隧道建立阶段
+  # （那时 API 还没起来）。日志量会涨几个数量级，排查完记得清空。
+  # 认不出的名字启动时逐个告警并跳过，其余照常生效（不拒绝启动）。
+  debug_domains: ""
+
+# ── 设备（模组）─────────────────────────────────────────────────────
+#
+# 通常**不用手写**：在界面「添加设备」里接管，nsim 会把条目写回这里。
+#
+# **设备路径永远不从这里读。** USB 路径、AT 口、QMI/MBIM 控制口、网卡名、声卡全部
+# 运行时按 modem_imei 现解析 —— USB 重新枚举会把 ttyUSB2 挪成 ttyUSB4，写死的路径
+# 会让设备在下一次模组重启后永久丢失。所以这里只有身份与行为开关，没有任何 /dev 路径。
+devices: []
+# 下面是一个条目的完整写法（注释掉的：照抄生效的话会多出一台永远离线的「示例模组」）。
+# 手写时去掉每行开头的 "# "，把 id / modem_imei 换成真实值，其余不写取默认。
+# ┌ 示例条目
+# devices:
+#   - # 设备 ID，创建后不要改（库里的短信、通话记录按它关联）。新设备自动生成「型号 + IMEI 后四位」。
+#     id: ec25-1234
+#     # 界面上显示的名字，随便改。
+#     name: 示例模组
+#     # 模组 IMEI —— 设备的身份锚。所有路径都按它现解析。
+#     modem_imei: "860000000001234"
+#     # 历史字段：设备列表里展示的代理端口，0 = 不设。代理实例（监听端口、鉴权、配额）
+#     # 的真源在库里，经「代理」页面管理，不看这一项。
+#     proxy_port: 0
+#     # 控制面后端：at | qmi | mbim。默认 at。三者平等，不是主备。
+#     # **qmi / mbim 要与模组实际枚举的驱动一致**（qmi_wwan / cdc_mbim）——
+#     # 两者的控制口都叫 /dev/cdc-wdm*，切到模组没枚举的那种，设备起不来且重启也起不来。
+#     # 运行时切换走 PUT /api/devices/{id}/backend，会先校验硬件前提。
+#     device_backend: at
+#     # eSIM（eUICC）读写通道：at | qmi | mbim。默认 at。
+#     esim_transport: at
+#     # MBIM 控制口的打开方式：auto（默认）| proxy（经 mbim-proxy）| direct（独占直连）。
+#     # 只在 device_backend 或 esim_transport 为 mbim 时有意义。
+#     mbim_transport: auto
+#     # QMI 控制口的打开方式：auto（默认）| proxy（只经 qmi-proxy）| direct（独占直连）。
+#     # auto 会实际验证 qmi-proxy 能不能用：已有在监听的就用它；没有就自己拉起一个，
+#     # 连续拉不起来（没装、noexec、架构不对、权限不够）才整台改走直连，原因写进日志。
+#     # 自动判断不合意时用后两个值拍板：
+#     #   proxy  —— 复用宿主或 ModemManager 的 qmi-proxy、不许 nsim 直接碰控制口时；
+#     #   direct —— 明知这台机器上 qmi-proxy 用不了（或不想用）时。直连下进程被强杀会把
+#     #             QMI 客户端留在模组上，eUICC 的 APDU 通道也不可用。
+#     qmi_transport: auto
+#     # 关掉「公网探测连续失败后把数据断开重拨一次」的自愈。默认 false（不关）。
+#     # 探测是并发问六个公网 IP 查询站、全部问不到才算一次失败；连续 8 次（约六分半）后重拨，
+#     # 每台设备半小时内最多一次。**专网 / 定向流量卡请设为 true**：这类卡本来就出不了公网，
+#     # 不关的话每半小时会把一条好好的连接掐一次。关掉后公网 IP 一栏为空，其余不受影响。
+#     disable_public_ip_redial: false
+#     # 非 QMI 后端（device_backend: at）下是否仍经 qmi-proxy 打开 QMI 控制口。默认 false。
+#     # eUICC 的 APDU 要走一条独立的、经 qmi-proxy 的 UIM 连接，跑 eSIM 时建议打开；
+#     # qmi-proxy 不可用时按 qmi_transport 的规则处理（auto 下告警并回退到直连）。
+#     # device_backend: qmi 时不用写，那时默认就走 qmi-proxy。
+#     qmi_use_proxy: false
+#     # qmi-proxy 的 abstract socket 名与可执行文件路径。留空用内置默认值
+#     # （"qmi-proxy" 与 /usr/libexec/qmi-proxy），一般不用改。
+#     qmi_proxy_path: ""
+#     qmi_proxy_executable: ""
+#     # 数据面拓扑：native（默认）| qmap。**只有 qmap 能承载第二条 PDN**（主机侧用户态
+#     # IMS 需要自己的 IMS PDN），代价是网卡名会从 wwanN 变成 qmimuxN，代理按网卡名绑定，
+#     # 所以这是按设备的开关。不认识的值按 native 处理并告警。
+#     # 一般不用手写：卡策略要主机侧 VoLTE 时，QMI 设备会被自动改成 qmap 写回这里。
+#     data_plane_mode: native
+#     # 纯控制面后端（qmi/mbim）下是否额外开一条**只发厂商命令**的 AT 通道。
+#     # 不写 = 开。存在的唯一理由是通话音频：把模组音频引到主机只能靠 AT+QPCMV，
+#     # QMI 没有对应消息。显式写 false 是出问题时不改代码的退路。
+#     at_sidecar: true
+#     # eSIM 切换的确定性行为。全部零值 = 现有行为，一般不用动。
+#     esim_switch:
+#       # 主切换路径用 refresh=true。默认 false。
+#       use_refresh_true: false
+#       # 用 UIM 指示事件门控切换后的收敛。默认 false。
+#       event_gated_converge: false
+#       # 切换前后做一次 LowPower → Online 射频循环。默认 false。
+#       radio_cycle: false
+#       # UIM 重新初始化窗口（毫秒）。只在 event_gated_converge=true 时生效：
+#       # 窗口内 GetUIMReadiness 超时不触发整核恢复（避免撞在固件重初始化的停顿上）。0 = 不设窗口。
+#       reinit_window_ms: 0
+#       # Online 之后等待附着的上限（毫秒）。0 = 不阻塞等待。
+#       nas_attach_timeout_ms: 0
+#     # 选网：automatic（默认，留空同义）| manual。手动时要给 PLMN，可选指定制式。
+#     # 运行时可经 /api/devices/{id}/operator_selection 改，改完会写回这里。
+#     operator_selection_mode: automatic
+#     # 手动选网的 MCC+MNC，如 "46001"。automatic 时忽略。
+#     operator_selection_plmn: ""
+#     # 手动选网的制式：gsm | wcdma | lte | nr5g，留空不限。
+#     operator_selection_rat: ""
+#     # 串口参数。界面会展示与保存它们，但 AT 通道当前固定按 115200 / 8 / 1 / N 打开
+#     # —— USB 虚拟串口对波特率不敏感。0 / 空串 = 默认。
+#     baud_rate: 115200
+#     data_bits: 8
+#     stop_bits: 1
+#     # 校验位：N | O | E。
+#     parity: "N"
+
+# ── 读卡器设备（USB CCID 读卡器里的卡）────────────────────────────────
+#
+# **单独一段，不混进 devices**：devices 里的每一项都会被当成模组去起 Worker、按 IMEI
+# 解析身份。读卡器混进去就得在那些地方逐个排除，漏一处就是一台永远起不来的「模组」。
+# 同样通常不用手写，在界面「添加设备」里接管。需要宿主机 pcscd（Docker 下挂 /run/pcscd）。
+readers: []
+# 一个条目的写法（注释掉的：照抄生效的话会多出一台永远离线的「示例读卡器」）。手写时去掉每行开头的 "# "。
+# ┌ 示例条目
+# readers:
+#   - # 由卡的身份派生（"rd-" + 尾部 12 位），创建后不改。
+#     id: rd-000000001234
+#     name: 示例读卡器
+#     # 卡的身份：eUICC 填 EID，普通 SIM 填 ICCID。身份锚在卡上 —— 卡挪到另一个读卡器
+#     # 仍是同一台设备；读卡器本身没有稳定标识。
+#     card: "89049032000000000000000000001234"
+
+# ── 忽略的硬件 ──────────────────────────────────────────────────────
+#
+# 在界面「设置 › 设备接管」里点「忽略」写进来：不接管，也不再为了认身份去打开它 ——
+# 别的程序或另一个 nSIM 实例正在用的模组、本来就不是 SIM 的 CCID 设备（YubiKey 一类）。
+# 模组按 IMEI 记（USB 路径会随重新枚举变），读卡器按读卡器名记。已接管的硬件不能同时被忽略。
+ignored_modems: []
+ignored_readers: []
+# ┌ 示例条目
+# ignored_modems:
+#   - "860000000005678"
+# ignored_readers:
+#   - "Yubico YubiKey OTP+FIDO+CCID 00 00"
+
+# ── Web 登录 ────────────────────────────────────────────────────────
+web:
+  # **账号凭据的唯一真源**（2026-10-01 起单账号，users 表已撤掉）。口令可写明文；
+  # 在界面「账号与安全」改密、或在首次使用引导里创建管理员后，这里存的是 bcrypt 哈希。
+  # 口令留空则首次打开网页时在引导里设置（创建管理员，用户名预填 admin）。完成之前
+  # 能访问端口的人都可以抢先设置 —— 不想有这个窗口，部署时在这里写好口令（至少 8 位、
+  # 不能是 admin、不能与用户名相同），网页里就不会出现创建管理员这一步。
+  # 忘了口令：删掉 password 这一行（或写一个新的明文）再重启；删掉时重启会吊销全部
+  # 已登录的浏览器会话，打开网页重新创建管理员。API Key 与身份验证器保留。
+  username: admin
+  password: ""
+  # 登录二次认证（通知渠道验证码）：每次登录经所选通知渠道推一次性验证码。
+  # 身份验证器（TOTP）不在这里配，在界面「账号与安全」里绑定（存库，带恢复码）；
+  # 绑了 TOTP 时登录默认要 TOTP，这一段开着则可改用渠道码。
+  two_factor:
+    enabled: false
+    # 通知渠道名，如 bark / telegram / feishu / qq / email / pushplus / webhook。
+    # 该渠道要先在「设置 → 通知」里配好，否则开了也收不到验证码、会把自己锁在外面。
+    channel: ""
+    # 验证码有效期（秒）。0 取内置默认。
+    code_ttl_seconds: 300
+    # 单次挑战最多尝试几次。0 取内置默认。
+    max_attempts: 5
+
+# ── VoWiFi 对外声称的机型 ────────────────────────────────────────────
+#
+# VoWiFi 的开关**不在这里**，是按卡的 card_policies.vowifi_enabled。
+vowifi:
+  device_profile:
+    # 内置档案（全是三星机型）：galaxya55（默认）| galaxya54 | galaxya53 | galaxya35 | galaxya34 |
+    # galaxya25 | galaxya16 | galaxys25 | galaxys25ultra | galaxys24 | galaxys24plus | galaxys24ultra |
+    # galaxys23 | galaxys23plus | galaxys23ultra | galaxyzfold6 | galaxyzflip6。
+    # 写了不在表里的名字会回落到 galaxya55，启动日志有 VOWIFI_DEVICE_PROFILE_UNKNOWN 告警。
+    # 运营商的 SIP User-Agent 模板带 #MANUFACTURE#/#MODEL#/#AV#/#BUILD# 占位符，用档案的值展开。
+    profile: galaxya55
+    # 自定义机型：下面四项**必须同时填写**才生效，否则用上面的内置档案 ——
+    # 只填一半会产出 "OnePlus__Android _" 这种一眼可辨的假 UA。
+    manufacturer: ""
+    model: ""
+    android_version: ""
+    build: ""
+  # 外置 EVS 编解码器 evs-codec 的高级覆盖路径（对 VoWiFi 与主机侧 VoLTE 都生效）。
+  # EVS 默认关闭：在「设置」里开启并勾选同意「EVS 涉及第三方专利，由用户自行负责取得许可」之后，
+  # nSIM 按本机架构从 dl.nsim.cc 下载 evs-codec 到 data/evs-codec/、核对 sha256 后启用，不用写这一项。
+  # 留空：走上面的自动下载（推荐）。
+  # 填了：只用这个文件、不自动下载；开关仍然要在设置里开（没开时通话不提供 EVS）。文件不在、
+  # 没有执行位、架构不对或握手失败时同样不提供 EVS，日志里有一条 EVS_CODEC_UNUSABLE 告警。
+  # 外呼时只有运营商的编解码表里声明了 EVS 它才进 SDP；来电时对端 offer 里先提 EVS 就可能选上，
+  # 不看运营商表。见 docs/architecture/evs-codec.md。
+  evs_codec_path: ""
+
+# ── 短信 ────────────────────────────────────────────────────────────
+sms:
+  # 是否丢弃「看起来是发给 SIM 卡」的二进制短信（TP-PID=0x7F、DCS class 2 等）。
+  # **默认 false —— 不丢。** 抑制同时掐掉入库和推送，判错一次短信就此消失
+  # （2026-08-02 真机上一台设备因此连续六天零入库）。
+  suppress_binary: false
+
+# ── eSIM 启动期传输开关 ──────────────────────────────────────────────
+esim:
+  # QMI 后端下 eSIM（eUICC）APDU 的底层传输模式（仅启动时读取，改后需重启，绝不做运行期自动回退）：
+  #   shared_mux       默认：复用主 SharedMuxTransport 单连接，启动期一次性分配并长期持有独立 uimESIM CID，
+  #                    与常驻 UIM 事件 CID 及 VoWiFi USIM AKA CID 各自隔离，零额外 qmi-proxy 连接。
+  #   legacy_separate  应急回退：使用独立 qmi-proxy 连接（QMIUIMTransport）。
+  qmi_transport_mode: shared_mux
+
+# ── USB 端口卡死自愈 ────────────────────────────────────────────────
+#
+# 治的是 hub 端口枚举失败后内核永久放弃、模组再也回不来。只对失踪设备原来所在的
+# 那一个口动手。详见 docs/ops/usb-port-stuck-recovery.md；节奏与次数在 recovery.port_toggle。
+usb_recovery:
+  # 关掉这项自愈。默认 false（开）—— 它修的是会让设备彻底消失的故障。
+  disabled: false
+  # 写 sysfs 时的替代根目录，**只有容器里需要**。Docker 默认把 /sys 挂成只读；
+  # docker-compose 把宿主的 /sys/devices 挂到 /hostsys/devices，这里就写 /hostsys。
+  # 裸机 / systemd 部署留空（直接写 /sys）。
+  sysfs_write_root: ""
+
+# ── 设备自愈 ──────────────────────────────────────────────────────
+#
+# 一台设备不健康时按阶梯恢复，每一级动手之后要验证有效，同一招连续无效就不再用：
+#
+#   在总线上但不应答：观察 → 重建连接 → 模组软重启 → 对这台设备做 USB 复位 → 需要人工
+#   不在总线上：      等待 → 只对它原来所在的 USB 口做断开再接通        → 需要人工
+#
+# 所有动作只作用于这一台设备，不复位整颗 hub。这台主机做不成的级别（内核太旧、容器里
+# /sys 只读、没有 usbfs…）会被跳过，能力探测结果见 GET /api/system/info 的
+# recovery_capabilities。下面每一项不写（或写 0 / 空）都表示用默认值。
+# 详见 docs/architecture/device-model.md 的「统一恢复状态机」。
+recovery:
+  # 关掉全部硬件级动作（软重启、USB 复位、端口 toggle）。重建连接不受影响，
+  # 设备照样会走到「需要人工」并告警。
+  disabled: false
+  # 重连档位：auto（只有一台模组时取积极档）| standard | aggressive。
+  # 积极档只缩短等待与退避，不放宽软重启与 USB 复位的配额。
+  profile: auto
+  # 连续几次探活失败（每分钟一次）才开始重建。默认 3。
+  probe_failure_threshold: 3
+  # 稳定健康多久才把这一轮故障的计数清零。默认 10 分钟。
+  stable_clear_minutes: 10
+  # 同一招连续无效几次就不再用。默认 2。
+  max_ineffective: 2
+  # 该动手但设备正忙（通话、切 eSIM、收发短信、有代理连接）或总线不安静时最多等多久，
+  # 到点转「需要人工」。默认 30 分钟。
+  max_defer_minutes: 30
+  # 动手前要求最近这么久没有 USB 插拔事件。默认 15 秒。
+  bus_quiet_seconds: 15
+  # 硬件扫描一直失败 / 一直认不出模组身份，多久告警。默认 10 分钟。
+  unknown_max_minutes: 10
+  # 探活被抑制（熔断退避、恢复窗口）的总时长上限。默认 10 分钟。
+  suppress_max_minutes: 10
+  # 同一台设备两次「需要人工」通知的最小间隔。默认 60 分钟。
+  notify_min_interval_minutes: 60
+  # 关掉「模组枚举后把它的 USB 电源管理写成常开」。默认 false（开）：模组被自动挂起后
+  # 唤醒失败是「隔几小时无故掉线」的常见原因。写不了 sysfs 时只提示一次；
+  # 也可以改用 deploy/udev/ 下的规则文件由系统来做。
+  autosuspend_guard_disabled: false
+  # 关掉上行 hub 降速告警。默认 false（开）；只在模组挂在外置 hub 下时才会检查。
+  speed_alert_disabled: false
+  # 重建连接：window_minutes 内最多 max 次。默认 30 分钟 3 次，重建后 180 秒内恢复才算有效。
+  rebuild:
+    max: 3
+    window_minutes: 30
+    verify_seconds: 180
+  # 模组软重启：每台 window_hours 内最多 max 次。默认 6 小时 2 次。
+  # 只在重建用尽之后做；通话中、切 eSIM 中、收发短信中、有活跃代理连接时不做；
+  # 只有本机见过这台模组从一次重启中回来（手动重启过一次即可）才会自动重启。
+  soft_reboot:
+    disabled: false
+    max: 2
+    window_hours: 6
+    verify_seconds: 300
+    # 型号表里没有的模组：alert（默认，只告警）| at_cfun（用 AT+CFUN=1,1 重启）。
+    unknown_model: alert
+  # 对这台设备做 USB 复位（需要能打开 /dev/bus/usb 下的节点）。默认 6 小时 2 次。
+  usb_reset:
+    disabled: false
+    max: 2
+    window_hours: 6
+    verify_seconds: 180
+  # 设备不在总线上时，对它原来所在的 USB 口做断开再接通（需要内核 6.0 及以上、/sys 可写）。
+  # 容器里的写入路径仍在 usb_recovery.sysfs_write_root。
+  port_toggle:
+    disabled: false
+    # 失踪多久才动手。默认 180 秒：模组重启、切 eSIM 都会让它短暂消失。
+    missing_grace_seconds: 180
+    max_per_episode: 3
+    cooldown_seconds: 300
+    verify_seconds: 120
+
+# ── 日志输出 ────────────────────────────────────────────────────────
+#
+# 应用日志写 logs/app.log（软链）→ logs/app-YYYY-MM-DD.log，按天轮转。
+log:
+  # 编码：text（默认，人读）| json（交给 Loki / Vector 之类的采集器）。
+  # 同时作用于文件与 stdout；界面上的实时日志流不受影响。不认识的值按 text。
+  format: text
+  # 是否同时往 stdout 写一份。不写 = 写。
+  #   systemd   stdout 进 journald（journald 自己有容量上限）。保持默认能用
+  #             `journalctl -u nsim` 看日志；关掉可省一份重复存储，两者都行。
+  #   docker    stdout 进 docker 日志驱动（compose 里已配 max-size 轮转）。保持默认。
+  #   setsid 裸进程（stdout 重定向到 stdout_<版本>.log）：那个文件**没有任何轮转**、
+  #             内容与 app.log 完全重复，建议写 false —— 之后它只剩 panic 与启动早期输出。
+  stdout: true
+  # logs/app-*.log 的保留天数。0 取默认 30。
+  max_age_days: 30
+  # 每个 HTTP 请求记一条 Info 级访问日志。默认 false：界面每秒都在轮询与订阅 SSE，
+  # 逐条记会淹掉真正有用的日志。关着时仍会记 5xx 与 panic。
+  access_log: false
+
+# ── 定时自动备份 ────────────────────────────────────────────────────
+#
+# 手动备份走「设置 → 数据与备份 → 备份」或 GET /api/system/backup（必须带口令），不看这一段。
+# 备份内容与手动备份相同：库的一致性快照 + 本配置文件 + 彩信部件（data/mms）。
+backup:
+  # 默认关 —— 写盘的行为要人明确打开。
+  enabled: false
+  # 两次备份的间隔（小时）。0 取默认 24。
+  interval_hours: 24
+  # 目录里保留几份，超出的删最旧的。0 取默认 7。
+  keep: 7
+  # 备份落点，留空取 data/backups。**与库在同一块盘上的备份防不住盘坏**，只防误删与写坏；
+  # 要防盘坏，指到另一块盘 / NFS，或定期把这个目录同步走。
+  dir: data/backups
+  # 备份口令：备份用它加密（age 格式、scrypt 口令，文件名以 .age 结尾，可用 `age -d` 解）。
+  # 备份包里有明文 config.yaml（Web 口令等）、TOTP 密钥、全部短信与各类凭据 —— 等价于整个账号。
+  # **开了定时备份就必须设**（2026-11-20 起）：留空时不写任何包，每次到点记一条失败
+  # （日志 + 界面「审计日志」），启动时也告警一次，但不拒绝启动；目录里已有的旧备份不删不动。
+  # **口令丢了备份就打不开**，没有后门。手动导出同样必须带口令。
+  passphrase: ""
+
+# ── 前置出口（sing-box 节点）────────────────────────────────────────
+#
+# 节点本身在库里、经界面或 API 管理；这一段只放「服务端能做什么」的站点级开关。
+upstream_proxy:
+  # 允许「从订阅地址导入」去抓本机与内网地址（127.0.0.1、192.168.x.x、100.64/10 …）。
+  # 默认 false：订阅是服务端代为去抓的，打开等于让任何持 proxy:write 的调用方
+  # （包括 AI 用的 API Key）借本进程访问本机端口、内网主机与云元数据。
+  # 自建 sub-store / 订阅转换跑在局域网或本机上时才打开。不经 API 可改。
+  # 只管抓订阅地址；订阅里的节点地址与 DNS 上游指向局域网照常使用，不受它限制。
+  allow_private_subscription: false
+
+# ── SIP 网关（Linphone 等软电话接入）────────────────────────────────
+#
+# 每个模组自动有一个 SIP 账号（用户名就是设备 ID），Linphone 点一次配置链接就全部加好，
+# 之后每次启动自动同步（换号码、切 eSIM 跟着变）。账号密钥、linphone.org 推送凭据、
+# 来电延迟都在数据库里，经「设置 → 语音」改，不在这里。
+sip_gateway:
+  # 默认关。
+  enabled: false
+  # 监听的 IP（不是 0.0.0.0）：tailnet 地址与局域网地址各写一个。
+  # **不接受 0.0.0.0 / ::** —— 开在公网上的 SIP 端口几秒钟内就会被扫到、灌满 INVITE，
+  # 而这台机器上插着真卡。
+  # 地址此刻不在网卡上（tailscale 比 nsim 晚起）也照样监听，地址就位后自动生效（Linux 用 IP_FREEBIND）；
+  # 启动日志「监听地址暂未出现在本机网卡上」一直挂着、Linphone 连不上，多半是这里写错了。
+  listen: []
+  # UDP 与 TCP 共用的信令端口。默认 5060。
+  # Linphone 建议走 TCP：它回的 180/200（带 SDP）实测 1362–1406 字节，超过 Tailscale 的
+  # MTU 1280，UDP 会在 IP 层分片（RFC 3261 §18.1.1 要求超过 1300 字节改用 TCP）。
+  sip_port: 5060
+  # 媒体端口范围，成对分配。默认 31000–31999。
+  rtp_port_min: 31000
+  rtp_port_max: 31999
+  # 写进 Linphone 配置的服务器地址。留空用 listen 的第一个。
+  advertise_host: ""
+
+# ── 本地黄页：机构号码目录 ──────────────────────────────────────────
+#
+# 来电、通话记录、短信会话上显示「95588（中国工商银行）」。查号全部在本机完成，**不把号码发给
+# 任何外部服务**；这一段只管机构号码目录（metowolf/vCards，约 300 家中国机构）怎么下载 ——
+# 整份下载到 data/yellowpages/ 缓存，请求里不带任何号码。手动标记在数据库里，经界面改。见 docs/architecture/yellow-pages.md。
+yellow_pages:
+  # 是否下载目录。默认 true。停用后已有缓存照常使用，只是不再更新。
+  directory_enabled: true
+  # 下载地址，按顺序试。留空用内置的 GitHub release 地址；也可写自建镜像。
+  # 先依次经各代理节点下，都不通再直连；直连时 GitHub 地址会先经下面的 github_mirror。
+  directory_urls: []
+  # 刷新周期（小时）。默认 168（每周）；失败后每小时重试。
+  refresh_hours: 168
+
+# ── GitHub 下载加速 ─────────────────────────────────────────────────
+#
+# 国内直连 github.com 的 release 下载常常一个字节都收不到。开着时，直连下载 GitHub 上的文件
+# （黄页目录、代理内核 sing-box）会先依次经公共加速代理（gh-proxy 一类，把原地址拼在代理地址后面），
+# 都不通才直连原地址。代理是第三方：只用来下公开文件，下回来的内容照样逐项校验。
+# 这一段是出厂值：在界面（设置 › GitHub 下载加速）保存过之后以界面为准，这里不再生效。
+github_mirror:
+  # 默认 true。false = 只直连 GitHub。
+  enabled: true
+  # 代理前缀，按顺序试，形如 "https://ghfast.top/"。留空用内置列表（见 internal/platform/ghmirror）。
+  # 这类服务说没就没；内置的都失效时在这里写能用的。
+  prefixes: []
+
+# ── 运营商配置 ──────────────────────────────────────────────────────
+#
+# 三星 / 苹果 / Pixel 原件在发布时融合，二进制不带全球卡库，只内置发布公钥。
+# 按实际SIM归属网MCC/MNC从Workers读取R2中的条件包，在本机用完整SIM信息匹配。
+# 网络请求只带公开MCC/MNC或内容哈希，不上传IMSI/ICCID/GID/SPN及其前缀、哈希。
+# 验签缓存位于 data/carrierconfig/network/，已有缓存启动不等远端检查，离线继续使用。
+carrier_config:
+  # 分发目录地址,按顺序试。留空用内置的 https://carrier.nsim.cc/;下载先直连,不通再经代理节点。
+  urls: []
+  # 检查已使用网络新版的周期(小时)。默认 168（7 天）；不扫描全局卡库。
+  refresh_hours: 168
+  # 交给 IMS 协议栈的运营商配置用哪条链路:
+  #   legacy  应急回退:使用协议代码缺省,不读分发配置
+  #   new     使用已验证的网络配置(默认);无缓存且无法下载时明确退回协议代码缺省
+  # 旧值 shadow 已移除,按 new 运行并在启动日志记一条 warn。
+  # 改了要重启。GET /api/carriers/effective?device_id= 看某台设备当前生效的配置。
+  runtime: new

@@ -1,0 +1,67 @@
+name: VoWiFi / VoLTE / IMS Troubleshooting
+description: 排查 VoWiFi、主机侧 VoLTE、ePDG 隧道、IMS 注册、短信或通话音频问题
+title: "[IMS]: "
+labels: ["ims", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        排查 VoWiFi / VoLTE 建议先在 **诊断 → 日志 → 调试域** 临时开启 `ike,sip`（或通话问题加开 `rtp,media`），复现后导出 **GitHub 反馈包（≤20 MiB）** 并关闭调试域。
+        - 诊断包会自动掩码 Digest `response`/`cnonce`/`auts` 与 SDES 密钥，并把 IMSI/号码替换为同包一致的化名。
+        - **切勿**直接粘贴「信令流」里的完整原文（含短信正文与 IMSI）。
+
+  - type: input
+    id: version
+    attributes:
+      label: nSIM 与 imsue 版本
+      placeholder: "例如：nsim v1.0.0 / imsue v0.x.y"
+    validations:
+      required: true
+
+  - type: input
+    id: carrier
+    attributes:
+      label: 运营商与国家 / MCC-MNC
+      placeholder: "例如：T-Mobile US (310-260) / Three UK (234-20)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 涉及的语音/IMS 通道
+      options:
+        - VoWiFi（ePDG / SWu）
+        - 主机侧 VoLTE（PDN ims）
+        - 模组原生 VoLTE / CS 通话
+        - IMS SMS / USSD / RCS
+    validations:
+      required: true
+
+  - type: dropdown
+    id: egress
+    attributes:
+      label: VoWiFi 出口方式
+      options:
+        - 宿主机直连
+        - 前置代理（sing-box）
+        - 模组网卡直出
+        - 不适用（VoLTE）
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: 失败阶段、现象与加密诊断包附件
+      description: 说明卡在 IKEv2、SIP REGISTER、401/403、INVITE 还是无声/单通，并拖拽 `nsim-diag-*.zip`。
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 隐私自查
+      options:
+        - label: 我已确认未直接贴入原始 SIP/IKE 凭据、IMSI、电话号码或短信验证码原文。
+          required: true

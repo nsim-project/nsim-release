@@ -1,0 +1,67 @@
+# 发布镜像 ghcr.io/nsim-project/nsim（多架构）。由 `make docker-release` 调 tools/release/docker-release.sh 构建，
+# 不要在仓库根目录直接 docker build —— 构建上下文是脚本现拼的临时目录，只有下面 COPY 到的几样东西。
+#
+# # 为什么只装预编译二进制，不在镜像里编源码
+#
+# v0.0.1 起只发二进制与镜像，不发源码（用户 2026-11-12）。从源码构建的 Dockerfile 要 `COPY . .`，
+# 源码与 vendor/ 会留在构建阶段的层和构建缓存里，一次 `--cache-to` 或换 builder 就可能带出去。
+# 这里镜像里的 /app/nsim 就是 make release 产出、过了 binscan、记进 SHA256SUMS 的那个文件
+# （脚本构建完逐平台核对哈希），「镜像里跑的」与「下载的二进制」不会是两个东西。
+#
+# 运行时部分（libqmi、PC/SC 运行时、HEALTHCHECK、入口）与 Dockerfile / Dockerfile.prebuilt 保持一致，
+# 理由见 Dockerfile 里的注释。
+
+# 基础镜像钉 digest：同一个版本号的镜像任何时候重建，底下都是同一份 alpine。
+# 这份索引覆盖 amd64 / arm64 / arm v6 / arm v7 / 386 / riscv64 / ppc64le / s390x，**没有 loong64**，
+# 所以 loong64 只发二进制（docs/ops/release.md）。
+FROM alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS pcsc-runtime-builder
+RUN apk add --no-cache build-base meson ninja pkgconf flex perl libusb-dev linux-headers zlib-dev curl
+COPY tools/pcsc-runtime/ /runtime-build/
+RUN sh /runtime-build/build.sh /out
+
+FROM alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
+ARG TARGETPLATFORM
+ARG VERSION=unknown
+LABEL org.opencontainers.image.title="nSIM" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.source="https://github.com/nsim-project/nsim-release"
+WORKDIR /app
+# libqmi 提供 /usr/libexec/qmi-proxy；缺了 QMI 控制口无法多路复用（auto 下回退直连、eSIM 走 QMI 退化），见 Dockerfile。
+# 同时记录镜像内 GPLv2 / LGPLv2.1+ 运行时组件（busybox、libqmi、libusb）的精确包版本并生成
+# /app/CONTAINER_SOURCE_OFFER.txt，满足 GPLv2 §3(b) / LGPLv2.1 §6(b) 对应源码书面提供义务。
+RUN apk add --no-cache ca-certificates tzdata libqmi && \
+    { \
+      echo "nSIM Container Image — GPLv2 / LGPLv2.1+ Corresponding Source Notice & Written Offer"; \
+      echo "===================================================================================="; \
+      echo ""; \
+      echo "Base image: alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a"; \
+      echo "Alpine 3.24 aports recipes: https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable"; \
+      echo ""; \
+      echo "Installed GPL/LGPL runtime packages in this image:"; \
+      apk info -e -v busybox libqmi libqmi-libs libmbim libmbim-libs glib 2>/dev/null || true; \
+      echo ""; \
+      echo "Bundled PC/SC runtime (pcsc-lite, libccid, libusb):"; \
+      echo "  See /opt/nsim/pcsc/VERSIONS, /opt/nsim/pcsc/sources/, and /opt/nsim/pcsc/licenses/SOURCE_OFFER.txt"; \
+      echo ""; \
+      echo "Written Offer (GPLv2 §3(b) / LGPLv2.1 §6(b)):"; \
+      echo "For at least three (3) years from the date of distribution of this container image,"; \
+      echo "nSIM will provide a complete machine-readable copy of the corresponding source code"; \
+      echo "for the GPL/LGPL components distributed in this image upon request via the official"; \
+      echo "nSIM release repository (https://github.com/nsim-project/nsim-release) at no more than the"; \
+      echo "cost of physically performing source distribution."; \
+    } > /app/CONTAINER_SOURCE_OFFER.txt
+# bin/<TARGETPLATFORM>/nsim 由脚本按 linux/amd64、linux/arm/v7 … 摆好。
+COPY bin/${TARGETPLATFORM}/nsim /app/nsim
+# 许可文件与二进制同目录（2026-11-24）：LICENSE 指向 EULA.md（二进制许可条款）；THIRD_PARTY_NOTICES.txt
+# 汇总全部随包第三方开源组件的版权与许可全文，镜像用户要看得到。三份都取自发布目录，与下载包里的逐字节相同。
+COPY legal/LICENSE legal/EULA.md legal/THIRD_PARTY_NOTICES.txt /app/
+COPY --from=pcsc-runtime-builder /out/ /opt/nsim/pcsc/
+RUN mkdir -p config data logs
+EXPOSE 7575
+# 与 Dockerfile 同一个探针：nsim -healthcheck 按 config.yaml 的 server.port 打 /ready，
+# start-period 留给模组枚举与 VoWiFi 起隧道。
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+    CMD ["/app/nsim", "-healthcheck", "-c", "/app/config/config.yaml"]
+ENV CONFIG_PATH=/app/config/config.yaml
+ENTRYPOINT ["/opt/nsim/pcsc/run", "./nsim"]
+CMD ["-c", "/app/config/config.yaml"]

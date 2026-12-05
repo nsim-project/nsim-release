@@ -1,0 +1,177 @@
+name: Publish Multi-Arch Container Image
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to package (e.g. v0.0.1)"
+        required: true
+        type: string
+      tag_latest:
+        description: "Also push X.Y and latest tags (auto = skip for prereleases)"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - "true"
+          - "false"
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-image-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version and image tags
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_TAG_LATEST: ${{ inputs.tag_latest }}
+          IMAGE: ghcr.io/nsim-project/nsim
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "release" ]; then
+            tag="$RELEASE_TAG"
+            is_pre="$RELEASE_PRERELEASE"
+            tag_latest="auto"
+          else
+            tag="$INPUT_TAG"
+            is_pre="false"
+            tag_latest="${INPUT_TAG_LATEST:-auto}"
+          fi
+
+          if [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            ver="${tag#v}"
+            minor="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            semver_pre="false"
+          elif [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)-([0-9A-Za-z.-]+)$ ]]; then
+            ver="${tag#v}"
+            minor=""
+            semver_pre="true"
+          else
+            echo "::error::Unsupported release tag format: $tag (expected vX.Y.Z or vX.Y.Z-<pre>)"
+            exit 1
+          fi
+
+          push_latest="false"
+          if [ "$semver_pre" = "false" ]; then
+            if [ "$tag_latest" = "true" ]; then
+              push_latest="true"
+            elif [ "$tag_latest" = "auto" ] && [ "$is_pre" != "true" ]; then
+              push_latest="true"
+            fi
+          fi
+
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          {
+            echo "tags<<EOF"
+            echo "${IMAGE}:${ver}"
+            if [ "$push_latest" = "true" ]; then
+              echo "${IMAGE}:${minor}"
+              echo "${IMAGE}:latest"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Packaging $tag (push_latest=$push_latest)"
+
+      - name: Download and verify Release binaries
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets ctx/legal ctx/tools
+          gh release download "$TAG" -R "${{ github.repository }}" --dir release-assets \
+            -p "SHA256SUMS" \
+            -p "LICENSE" \
+            -p "EULA.md" \
+            -p "THIRD_PARTY_NOTICES.txt" \
+            -p "nsim_${TAG}_linux_amd64" \
+            -p "nsim_${TAG}_linux_arm64" \
+            -p "nsim_${TAG}_linux_armv7" \
+            -p "nsim_${TAG}_linux_armv6" \
+            -p "nsim_${TAG}_linux_386" \
+            -p "nsim_${TAG}_linux_riscv64" \
+            -p "nsim_${TAG}_linux_ppc64le"
+
+          # Verify every required file exists and matches SHA256SUMS byte-for-byte
+          required_files=(
+            "LICENSE"
+            "EULA.md"
+            "THIRD_PARTY_NOTICES.txt"
+            "nsim_${TAG}_linux_amd64"
+            "nsim_${TAG}_linux_arm64"
+            "nsim_${TAG}_linux_armv7"
+            "nsim_${TAG}_linux_armv6"
+            "nsim_${TAG}_linux_386"
+            "nsim_${TAG}_linux_riscv64"
+            "nsim_${TAG}_linux_ppc64le"
+          )
+          for f in "${required_files[@]}"; do
+            test -f "release-assets/$f" || { echo "::error::Missing release asset: $f"; exit 1; }
+          done
+          (cd release-assets && sha256sum -c --ignore-missing SHA256SUMS)
+
+          # Stage minimal Docker build context matching Dockerfile.release
+          declare -A arch_map=(
+            [amd64]="linux/amd64"
+            [arm64]="linux/arm64"
+            [armv7]="linux/arm/v7"
+            [armv6]="linux/arm/v6"
+            [386]="linux/386"
+            [riscv64]="linux/riscv64"
+            [ppc64le]="linux/ppc64le"
+          )
+          for arch in "${!arch_map[@]}"; do
+            plat="${arch_map[$arch]}"
+            mkdir -p "ctx/bin/${plat}"
+            cp "release-assets/nsim_${TAG}_linux_${arch}" "ctx/bin/${plat}/nsim"
+            chmod 0755 "ctx/bin/${plat}/nsim"
+          done
+          cp release-assets/LICENSE release-assets/EULA.md release-assets/THIRD_PARTY_NOTICES.txt ctx/legal/
+          cp -R tools/pcsc-runtime ctx/tools/pcsc-runtime
+          cp Dockerfile.release ctx/Dockerfile
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push multi-arch image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ctx
+          file: ./ctx/Dockerfile
+          platforms: linux/amd64,linux/arm64,linux/arm/v7,linux/arm/v6,linux/386,linux/riscv64,linux/ppc64le
+          push: true
+          provenance: false
+          sbom: false
+          build-args: |
+            VERSION=${{ steps.meta.outputs.tag }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}

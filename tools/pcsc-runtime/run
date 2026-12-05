@@ -1,0 +1,93 @@
+#!/bin/sh
+set -eu
+
+runtime_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+runtime_mode=${NSIM_PCSC_MODE:-auto}
+system_socket=${NSIM_PCSC_SOCKET:-/run/pcscd/pcscd.comm}
+runtime_socket=/run/nsim-pcscd/pcscd.comm
+runtime_guarded=0
+if [ "${1:-}" = --guarded ]; then runtime_guarded=1; shift; fi
+[ "$#" -gt 0 ] || { echo '需要指定 nSIM 可执行文件及参数' >&2; exit 2; }
+
+for runtime_arg in "$@"; do
+    case "$runtime_arg" in --version|-version|--help|-h) exec "$@" ;; esac
+done
+case "$runtime_mode" in
+    system) exec "$@" ;;
+    auto)
+        if [ -n "${NSIM_PCSC_SOCKET:-}" ] || [ -S "$system_socket" ] || [ ! -d /dev/bus/usb ]; then exec "$@"; fi
+        ;;
+    bundled)
+        # 系统 socket 激活也算占用；不擅自停宿主服务或打断其他读卡软件。
+        if [ -S "$system_socket" ] || [ -S /run/pcscd/pcscd.comm ]; then
+            echo '系统 PC/SC 服务仍存在，请停用 pcscd.service 和 pcscd.socket 后再启用 bundled，或使用 system 模式' >&2
+            exit 1
+        fi
+        ;;
+    *) echo 'NSIM_PCSC_MODE 只支持 auto、system、bundled' >&2; exit 2 ;;
+esac
+
+mkdir -p /run/nsim-pcscd
+chmod 0700 /run/nsim-pcscd
+if [ "$runtime_guarded" -eq 0 ]; then
+    exec "$runtime_dir/bin/guard" /run/nsim-pcscd/runtime.lock "$runtime_dir/run" --guarded "$@"
+fi
+# 已拿到内核锁，旧实例的全部进程均已退出，可以清理上次强制退出留下的私有 socket。
+rm -f "$runtime_socket" /run/nsim-pcscd/pcscd.pid
+export NSIM_PCSC_SOCKET="$runtime_socket"
+export PCSCLITE_HP_DROPDIR="$runtime_dir/drivers"
+
+driver_pid=
+app_pid=
+monitor_pid=
+stopping=0
+cleanup() {
+    [ -z "$monitor_pid" ] || kill "$monitor_pid" 2>/dev/null || :
+    if [ -n "$driver_pid" ]; then
+        kill -TERM "$driver_pid" 2>/dev/null || :
+        wait "$driver_pid" 2>/dev/null || :
+        rm -f "$runtime_socket" /run/nsim-pcscd/pcscd.pid
+    fi
+}
+forward_signal() { stopping=1; [ -z "$app_pid" ] || kill -TERM "$app_pid" 2>/dev/null || :; }
+trap cleanup EXIT
+trap forward_signal TERM INT HUP
+
+runtime_loader_path=
+for runtime_loader in "$runtime_dir"/lib/ld-musl-*.so.1; do
+    [ -f "$runtime_loader" ] || continue
+    [ -z "$runtime_loader_path" ] || { echo '运行时目录混合了多个架构' >&2; exit 1; }
+    runtime_loader_path=$runtime_loader
+done
+[ -n "$runtime_loader_path" ] || { echo '运行时缺少加载器' >&2; exit 1; }
+"$runtime_loader_path" --library-path "$runtime_dir/lib" "$runtime_dir/bin/pcscd" --foreground --error &
+driver_pid=$!
+for runtime_attempt in $(seq 1 50); do
+    [ "$stopping" -eq 0 ] || exit 143
+    [ -e "/proc/$driver_pid/exe" ] || { echo 'nSIM PC/SC 驱动启动失败' >&2; exit 1; }
+    [ ! -S "$runtime_socket" ] || break
+    sleep 0.1
+done
+[ -S "$runtime_socket" ] || { echo 'nSIM PC/SC 驱动就绪超时' >&2; exit 1; }
+chmod 0700 /run/nsim-pcscd
+[ "$stopping" -eq 0 ] || exit 143
+
+"$@" &
+app_pid=$!
+[ "$stopping" -eq 0 ] || kill -TERM "$app_pid" 2>/dev/null || :
+# 驱动异常退出时让主程序正常关闭，由已有 systemd/Docker 重启策略重新接入，避免遗留失效卡句柄。
+(
+    exec 9>&-
+    while [ -e "/proc/$driver_pid/exe" ]; do sleep 1; done
+    kill -TERM "$app_pid" 2>/dev/null || :
+) &
+monitor_pid=$!
+set +e
+wait "$app_pid"
+app_status=$?
+while [ -e "/proc/$app_pid/exe" ]; do wait "$app_pid"; app_status=$?; done
+if [ ! -e "/proc/$driver_pid/exe" ]; then
+    echo 'nSIM PC/SC 驱动已退出，等待服务管理器重启' >&2
+    [ "$app_status" -ne 0 ] || app_status=1
+fi
+exit "$app_status"

@@ -1,0 +1,61 @@
+name: Modem Compatibility / 模组适配反馈
+description: 反馈新模组、USB 识别、驱动绑定或 AT/QMI/MBIM 控制面兼容问题
+title: "[Modem]: "
+labels: ["modem-compat", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请勿填写或上传真实 IMEI、ICCID、IMSI 或手机号。推荐从控制台 **诊断 → 诊断包** 导出 **GitHub 反馈包（≤20 MiB）**（内含 `state/capabilities.json` 与 `state/usb_topology.json`）。
+
+  - type: input
+    id: modem_model
+    attributes:
+      label: 模组厂商与型号
+      placeholder: "例如：Quectel RM520N-GL / EC25-EUX / Fibocom FM150"
+    validations:
+      required: true
+
+  - type: input
+    id: firmware
+    attributes:
+      label: 固件版本（ATI / AT+CGMR）
+      placeholder: "例如：EC20CEFAGR06A15M4G"
+    validations:
+      required: false
+
+  - type: input
+    id: usb_id
+    attributes:
+      label: USB VID:PID 与接口驱动（lsusb / state/usb_topology.json）
+      placeholder: "例如：2c7c:0125，qmi_wwan + option，ModemManager 未运行"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: backend
+    attributes:
+      label: 当前使用的控制面后端
+      options:
+        - QMI
+        - MBIM
+        - AT
+        - 未识别 / 无法初始化
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: 异常表现与诊断包附件
+      description: 说明哪项能力异常（注册、拨号、短信、eSIM、音频、切换后端等），并拖拽加密后的 `nsim-diag-*.zip`。
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 隐私自查
+      options:
+        - label: 我已确认未在公开文本中暴露真实 IMEI/IMSI/ICCID/手机号或个人凭据。
+          required: true

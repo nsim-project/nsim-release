@@ -1,0 +1,49 @@
+# nSIM 的 logrotate 配置 —— **只给「stdout 重定向进文件」的部署用**。
+#
+# 安装：install -m 0644 deploy/logrotate/nsim /etc/logrotate.d/nsim
+# 试跑：logrotate -d /etc/logrotate.d/nsim   （-d 只打印不动文件）
+#
+# # 三种部署形态，各自谁管轮转
+#
+#   systemd   仓库里的单元把 stdout 交给 journald，journald 自己有容量上限 —— 不需要
+#             这个文件。但若用覆盖文件把 stdout 改回写 logs/stdout_<版本>.log，
+#             就和手工后台运行一样要装。
+#   docker    stdout 进 docker 日志驱动 —— compose 里的 `logging:` 段（max-size /
+#             max-file）管轮转。docker 默认的 json-file **不轮转**，那一段不能省。
+#   setsid    `setsid ./nsim > logs/stdout_<版本>.log` —— **没有任何东西管它**。
+#             这个文件与 logs/app.log 内容完全重复、却会无限长大。两个办法任选：
+#               1. config.yaml 里 `log.stdout: false`，它就只剩 panic 与启动早期输出，
+#                  几乎不长（推荐）；
+#               2. 装这个文件，按大小轮转。
+#
+# 应用日志 logs/app-YYYY-MM-DD.log 由进程自己按天轮转（默认保留 30 天，
+# `log.max_age_days` 可改），**不要**让 logrotate 去碰它 —— 两边同时轮转会互相把
+# 对方刚切出来的文件改名。
+#
+# 路径与 systemd 单元的 /opt/nsim 一致；部署目录不同就改成实际的。这个文件随发布包分发，
+# 所以不写任何具体机器的落点（2026-11-12 起发布物过 binscan，旧项目名、私有主机名都不许出现）。
+
+/opt/nsim/logs/stdout_*.log {
+    # 按大小而不是按天：它平时几乎不长，只有开了调试域或者出了 panic 风暴才会暴涨，
+    # 按天切会留下一堆空文件。
+    size 50M
+    rotate 3
+    compress
+    delaycompress
+    missingok
+    notifempty
+    # **必须 copytruncate。** 进程的 stdout 是启动时由 shell 重定向打开的 fd，
+    # nsim 不会、也没有信号能让它重开 stdout。用默认的「改名 + 新建」的话，
+    # 进程会继续往改名后的那个文件里写（fd 指的是 inode 不是文件名），
+    # 新文件永远是空的，旧文件照样无限长大 —— 轮转了个寂寞。
+    #
+    # 代价：复制与截断之间写进来的几行会丢。对一份与 app.log 重复的输出可以接受。
+    #
+    # ⚠️ **启动命令要用 `>>` 而不是 `>`。** `>` 打开的 fd 没有 O_APPEND，截断之后
+    # 进程仍按原来的偏移量往后写，文件立刻「长回」原来的大小（前面是空洞）——
+    # ls 看上去像没轮转，du 才看得出真实占用。`>>` 每次写都追加到当前末尾，没有这个问题。
+    copytruncate
+    # 旧版本的 stdout 文件（每次部署换一个名字）同样会被这条规则覆盖并逐步删光。
+    maxage 30
+    su root root
+}

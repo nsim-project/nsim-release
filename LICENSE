@@ -1,0 +1,19 @@
+nSIM
+Copyright (c) 2026 nSIM. All rights reserved.
+
+本软件（包括源代码、目标代码、二进制发行版与文档）为专有软件，版权人保留一切权利。
+未经版权人书面许可，任何人不得复制、修改、合并、发布、分发、再许可、出售本软件的源代码，
+或以其他方式使用本软件的源代码。二进制发行版的使用条款，以随该发行版附带的 EULA.md（nSIM 软件许可条款）为准。
+
+This software, including its source code, object code, binary distributions and
+documentation, is proprietary. All rights are reserved by the copyright holder.
+No part of the source code may be copied, modified, merged, published,
+distributed, sublicensed or sold without the prior written permission of the
+copyright holder. Use of binary distributions is governed by the license terms
+in EULA.md (nSIM Software License Terms) accompanying each distribution.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF
+OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -1,0 +1,22 @@
+# 关掉蜂窝模组的 USB 自动挂起（可选安装，nSIM 不会自己装它）。
+#
+# nSIM 在每台模组枚举、连接建立之后会自己把它的 power/control 写成 on，多数部署不需要这份规则。
+# 它是给「nSIM 写不了 sysfs」的部署用的：容器里 /sys 默认只读、或以非 root 运行时，
+# GET /api/system/info 的 recovery_capabilities.autosuspend_guard 会是 not_writable ——
+# 这时把规则装到**宿主**上，由宿主的 udev 来做同一件事。
+#
+# 为什么要关：模组被自动挂起后唤醒失败，表现是整台设备掉出总线再重新枚举，
+# 是「隔几小时无故掉一次线」里最常见的原因之一。
+#
+# 匹配的是接口绑定上模组驱动（qmi_wwan / option / cdc_mbim）的那一刻，写的是它所在
+# USB 设备的属性：只动模组自己，不动它的 hub，也不按厂商号匹配（不用跟着型号维护）。
+#
+# 安装：
+#   sudo cp 60-nsim-modem-autosuspend.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload
+#   sudo udevadm trigger --subsystem-match=usb --action=bind
+# 核对（应输出 on）：
+#   cat /sys/bus/usb/devices/<模组的设备名，如 2-2.3.4>/power/control
+
+ACTION=="bind", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", DRIVER=="qmi_wwan|option|cdc_mbim", \
+  RUN+="/bin/sh -c 'echo on > /sys$devpath/../power/control'"

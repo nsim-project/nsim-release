@@ -62,6 +62,13 @@ devices: []
 #     name: 示例模组
 #     # 模组 IMEI —— 设备的身份锚。所有路径都按它现解析。
 #     modem_imei: "860000000001234"
+#     # 可选：单模组对外声称的内置机型覆盖（如 galaxys24；留空跟随全局 vowifi.device_profile）。
+#     # 与硬件锚点 modem_imei 完全独立，绝不修改 modem_imei。
+#     terminal_profile: ""
+#     # 可选：单模组自有备用 15 位 Luhn 合法对外 IMEI，仅用于运营商对外协议（VoWiFi IKE_AUTH CP、
+#     # 主机侧 VoLTE、T-Mobile 补充业务、E911、RCS ACS、ODSA）。留空按生效机型 TAC + IMSI 稳定派生；
+#     # 填写非法值（含 16 位 IMEISV、错校验位、全零）将 fail-closed 拒绝，绝不回退到硬件 modem_imei。
+#     terminal_imei: ""
 #     # 历史字段：设备列表里展示的代理端口，0 = 不设。代理实例（监听端口、鉴权、配额）
 #     # 的真源在库里，经「代理」页面管理，不看这一项。
 #     proxy_port: 0
@@ -149,6 +156,13 @@ readers: []
 #     # 卡的身份：eUICC 填 EID，普通 SIM 填 ICCID。身份锚在卡上 —— 卡挪到另一个读卡器
 #     # 仍是同一台设备；读卡器本身没有稳定标识。
 #     card: "89049032000000000000000000001234"
+#     # 可选：单读卡器对外声称的内置机型覆盖（如 galaxys24；留空跟随全局 vowifi.device_profile）。
+#     terminal_profile: ""
+#     # 可选：自有备用 15 位 Luhn 合法 IMEI，仅用于向运营商对外协议（VoWiFi IKE_AUTH CP、
+#     # T-Mobile 补充业务、E911 地址登记、RCS ACS、ODSA）提供终端身份。留空则按生效机型
+#     # （terminal_profile 或全局 vowifi.device_profile）的有效 TAC 与当前卡 IMSI 稳定派生；
+#     # 填写非法值（含 16 位 IMEISV、错校验位、全零）将 fail-closed 拒绝。
+#     imei: ""
 
 # ── 忽略的硬件 ──────────────────────────────────────────────────────
 #
@@ -192,12 +206,16 @@ web:
 # VoWiFi 的开关**不在这里**，是按卡的 card_policies.vowifi_enabled。
 vowifi:
   device_profile:
-    # 内置档案（全是三星机型）：galaxya55（默认）| galaxya54 | galaxya53 | galaxya35 | galaxya34 |
-    # galaxya25 | galaxya16 | galaxys25 | galaxys25ultra | galaxys24 | galaxys24plus | galaxys24ultra |
-    # galaxys23 | galaxys23plus | galaxys23ultra | galaxyzfold6 | galaxyzflip6。
-    # 写了不在表里的名字会回落到 galaxya55，启动日志有 VOWIFI_DEVICE_PROFILE_UNKNOWN 告警。
+    # 内置机型库涵盖三大品牌（34 款，默认推荐 Apple iPhone 18 Pro Max）：
+    #   - Apple iPhone: iphone18promax（默认）| iphone17promax | iphone17pro | iphone17 |
+    #                   iphone16promax | iphone16pro | iphone16 | iphone15promax
+    #   - Samsung Galaxy: galaxys26ultra | galaxys25ultra | galaxys25 | galaxys24ultra | galaxys24plus |
+    #                     galaxys24 | galaxys23ultra | galaxys23plus | galaxys23 | galaxya55 | galaxya54 |
+    #                     galaxya53 | galaxya35 | galaxya34 | galaxya25 | galaxya16 | galaxyzfold6 | galaxyzflip6
+    #   - Google Pixel: pixel10proxl | pixel10pro | pixel10 | pixel9proxl | pixel9pro | pixel9 | pixel8pro | pixel8
+    # 写了不在表里的名字会回落到 iphone18promax，启动日志有 VOWIFI_DEVICE_PROFILE_UNKNOWN 告警。
     # 运营商的 SIP User-Agent 模板带 #MANUFACTURE#/#MODEL#/#AV#/#BUILD# 占位符，用档案的值展开。
-    profile: galaxya55
+    profile: iphone18promax
     # 自定义机型：下面四项**必须同时填写**才生效，否则用上面的内置档案 ——
     # 只填一半会产出 "OnePlus__Android _" 这种一眼可辨的假 UA。
     manufacturer: ""
@@ -433,3 +451,24 @@ carrier_config:
   # 旧值 shadow 已移除,按 new 运行并在启动日志记一条 warn。
   # 改了要重启。GET /api/carriers/effective?device_id= 看某台设备当前生效的配置。
   runtime: new
+
+# ── 程序自动更新 ────────────────────────────────────────────────────
+#
+# 双层 Ed25519 签名（离线发布钥签不可变版本清单 + 在线通道钥签短期通道指针），后台预下载只验签验哈希、
+# 绝不执行；自动检查/下载/空闲自动安装开关与安装时段存储在数据库（界面「设置 › 关于 › 软件更新」），
+# 本段只放进程形态与站点边界，不能经 Web API 修改，也绝不允许通过配置覆盖内置公钥环。
+auto_update:
+  # 彻底停用外联检查与自更新。默认 false。
+  disabled: false
+  # 覆盖清单与通道指针的基准地址（仅改下载地址，验签公钥环不变）。留空默认用 https://dl.nsim.cc/nsim/ 与 GitHub Releases。
+  manifest_base_url: ""
+  # 后台检查更新周期（小时，1–168）。默认 6（带 ±10% 抖动）。
+  check_interval_hours: 6
+  # 自动安装发布冷却期（小时，0–336）。默认 48：新版本发布满 48 小时后才参与自动安装，手动安装不受此限。
+  soak_hours: 48
+  # 可执行文件部署布局：auto（默认，自动识别）| flat（平铺 /opt/nsim/nsim）| symlink（nsim-current 软链）。
+  layout: auto
+  # 容器环境默认 fail-closed 仅提示换镜像；仅在 LXC 等系统容器按需显式开启。
+  allow_in_container: false
+  # 可选：软链布局下 reexec 目标包装脚本路径（留空则直接 exec 软链或目标二进制本身）。
+  exec_path: ""

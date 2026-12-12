@@ -48,7 +48,9 @@
 
 **nSIM** 将多模组硬件编排、USB CCID / PC-SC 读卡器、按卡严格隔离的 SOCKS5 / HTTP 代理、短信/彩信/USSD 消息中心、主机侧 VoWiFi / VoLTE 通话、eSIM 全生命周期管理与自动化引擎整合进**单个静态链接二进制**中，并内嵌一套现代化的响应式 Web 管理界面。
 
-> **二进制发行仓库说明**：本仓库用于托管官方预编译二进制、多架构容器镜像打包定义、部署模板与公开问题跟踪（不公开源代码）。GHCR 多架构镜像由本仓库的 GitHub Actions 在每次 Release 发布后，直接下载并校验 `SHA256SUMS` 后透明构建推送。
+> **二进制发行仓库**提供官方预编译程序、多架构容器打包文件、配置模板和问题跟踪。nSIM 为闭源软件。Release 发布后，GitHub Actions 校验发行二进制的 `SHA256SUMS`，再构建并推送 GHCR 镜像。
+
+**v0.0.2** 新增对外终端身份、短信翻译和保号顺延。已有安装请先看[从 v0.0.1 升级](#从-v001-升级)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
 
 <details>
 <summary><strong>更多界面截图（桌面端 / 手机端 / 深色模式）</strong></summary>
@@ -66,7 +68,7 @@
 </tr>
 <tr>
   <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-settings.webp"><img src="docs/screenshots/pc-settings.webp" alt="系统设置" width="100%" /></a><br /><sub>系统设置</sub></td>
-  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-diagnostics.webp"><img src="docs/screenshots/pc-diagnostics.webp" alt="诊断日志" width="100%" /></a><br /><sub>飞行记录器与诊断</sub></td>
+  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-diagnostics.webp"><img src="docs/screenshots/pc-diagnostics.webp" alt="诊断日志" width="100%" /></a><br /><sub>现场记录与诊断</sub></td>
 </tr>
 </table>
 
@@ -92,22 +94,27 @@
 
 | 模块 | 能力摘要 |
 | --- | --- |
-| **多模组与读卡器** | 支持高通 4G / 5G 模组（Quectel EC20/EC25/EG25/EM20/RM5xx 等）热插拔管理，统一抽象 **AT / QMI / MBIM** 三控制面；支持原生 **USB CCID** 直连与独占 **PC/SC** 读卡器；具备分级自愈状态机与只读零隐私硬件探测 `./nsim probe`。 |
-| **按卡隔离代理池** | 每张卡可独立绑定 SOCKS5 / HTTP 入站代理，通过 `SO_BINDTODEVICE` 严格绑定模组网卡，**域名解析同样经模组网卡发出**（不泄露宿主机 DNS）；支持账期流量额度、提醒阈值与一键/定时换 IP。 |
-| **短信、彩信与通知** | 统一收发入口（VoWiFi → 主机侧 VoLTE → 蜂窝自动选路）、多字符集彩信、多轮 USSD、本地黄页与拦截箱；支持 **Telegram、Bark、飞书、邮件、PushPlus、QQ、Webhook 与浏览器推送**多渠道转发。 |
-| **VoWiFi / VoLTE 与通话** | 独立主机侧 IMS 协议栈（SWu IKEv2/IPsec + EAP-AKA/AKA'、QMAP 用户态 VoLTE、SIP-IPsec、XCAP/Ut 补充业务）；**浏览器 WebRTC 通话**（可选录音与实时 AI 转写翻译）、原生 USB 声卡拨号及内建 SIP 网关（适配 Linphone）。 |
-| **eSIM 与自动化** | 本地 LPA（二维码/激活码下载、启停切换、重命名、删除、SM-DS 发现、通知清理与 STK / SIM OTA）；支持 cron、固定间隔、入站短信与设备事件触发的自动化脚本，适合多卡保号与日常运维。 |
-| **隐私与安全防线** | 默认零遥测；单一管理员 + 19 项细粒度 API Key 权限；库内敏感凭据 **AES-256-GCM** 落盘加密；`age` 口令加密备份；本地脱敏并经维护者公钥端到端加密的诊断包，可安全附于公开 Issue。 |
+| **模组与读卡器** | 支持高通 4G / 5G 模组（Quectel EC20/EC25/EG25/EM20/RM5xx 等）USB / PCIe MHI 热插拔、AT / QMI / MBIM、原生 USB CCID、独占 PC/SC 与分级自愈。`./nsim probe` 只读探测，输出已脱敏。 |
+| **[对外终端身份](https://docs.nsim.cc/guides/devices/terminal-identity/)** | 全局可选 Apple、Samsung、Google 三品牌 34 款机型，默认 iPhone 18 Pro Max。模组和读卡器可单独选机型或填通过 Luhn 校验的自有 15 位备用 IMEI。SIP User-Agent 按品牌匹配，已有会话重连后生效。机型目录仅用于协议身份，硬件兼容性见[支持列表](https://docs.nsim.cc/reference/supported-modems/)。 |
+| **按卡隔离代理** | SOCKS5 / HTTP 入站代理通过 `SO_BINDTODEVICE` 绑定模组网卡，DNS 查询也经该网卡发出，支持账期额度和提醒。VoWiFi 出口单独配置。支持手动或定时换 IP，繁忙时自动重拨可能延后，只有同一地址族的公网地址发生变化才确认换 IP 成功。 |
+| **短信、彩信与通知** | 按可用性从 VoWiFi、主机侧 VoLTE 和蜂窝通道收发短信。支持未读筛选、全文定位、多字符集彩信、多轮 USSD、黄页与拦截，可按规则转发到 Telegram、Bark、飞书、邮件、PushPlus、QQ、Webhook 和浏览器推送。 |
+| **[短信翻译](https://docs.nsim.cc/guides/sms/translate-sms/)** | 可翻译或重译单条短信，也可自动翻译新收短信。推送可选原文、中文、英文或双文对照，失败或超时回退原文。**翻译会把正文交给配置的 AI 服务，可能产生费用。** 即使关闭收信自动翻译，选择译文推送仍可能外发正文。 |
+| **VoWiFi / VoLTE 与通话** | 主机侧 IMS（VoWiFi 隧道与 QMAP VoLTE）、XCAP/Ut 补充业务、浏览器 WebRTC 通话、USB 声卡和 SIP 网关。按卡显示注册状态及不可拨原因。可选录音、实时 AI 转写与字幕翻译。录音和信箱留言不会同时播放，网关按当前协商结果处理保持、恢复与按键。 |
+| **eSIM 与自动化** | 支持扫码或激活码下载、SM-DS 发现、切换、重命名、删除和通知管理，另有 STK 与 SIM OTA。切换结果未明时先核对在用 Profile。支持 Cron、固定间隔、收信或设备事件触发，同周期重试可保留已受理步骤的进度，未能切回原卡时告警。 |
+| **[保号计时](https://docs.nsim.cc/reference/automation/)** | 固定间隔任务可按成功外发短信或已接通外呼的实际时间顺延，也可手动或由其他自动化重置。顺延不保证扣费或续期，不能替代运营商要求的充值。 |
+| **隐私与授权** | 默认不发送遥测。单一管理员，API Key 有 19 项可选细分权限，另有完整管理权限 `admin`（共 20 项）。`system:update` 与 `system:write` 相互独立。`sms:write` 可调用外部翻译，`device:read` 可读对外 IMEI。库内敏感凭据以 AES-256-GCM 加密，备份使用 `age` 加密。 |
 
 ---
 
 ## 快速开始
 
-> **Linux 宿主机前提**：启动前请先停用或排除 `ModemManager`（避免抢占模组串口/控制口），也可先跑 `./nsim probe` 只读评估宿主机驱动与设备就绪度。完整部署与排障教程见 <https://docs.nsim.cc>。
+> 以下命令仅用于新装。已有安装请按[升级步骤](#从-v001-升级)操作，避免覆盖配置。Linux 主机请先停用 `ModemManager` 或将目标模组排除，避免争用串口和控制口。可用 `./nsim probe` 检查设备与驱动。
 
 ### 方式一：Docker Compose（推荐）
 
-准备 [`docker-compose.yml`](deploy/docker/docker-compose.yml) 与 [`config.example.yaml`](config/config.example.yaml) 放入空目录：
+将 [`docker-compose.yml`](deploy/docker/docker-compose.yml) 与 [`config.example.yaml`](config/config.example.yaml) 放入空目录。请把整个 `/app/data` 持久化到本地磁盘，保留 `data/secrets/master.key`。只挂载数据库文件会遗漏主密钥，数据目录不支持 NFS / SMB。
+
+Compose 默认使用 `ghcr.io/nsim-project/nsim:latest`。要固定版本，先在 Compose 目录的 `.env` 中设置 `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.2`。镜像标签不带 `v`，请等相应平台的镜像构建完成后再启动。
 
 ```bash
 mkdir -p config data logs
@@ -116,30 +123,44 @@ docker compose up -d
 curl -fsS http://127.0.0.1:7575/ready
 ```
 
-镜像地址：`ghcr.io/nsim-project/nsim:latest`（生产环境建议钉住具体版本号，例如 `ghcr.io/nsim-project/nsim:0.0.1`）。
-
-> **重要提醒**：必须挂载整个 `/app/data` 目录到宿主机本地磁盘（不要只挂载单个 `nsim.db` 文件，也不支持 NFS / SMB）。目录内的 `data/secrets/master.key` 负责解密库内凭据，丢失将无法恢复已加密凭据。
-
 ### 方式二：预编译静态二进制（Linux `systemd`）
 
-从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载对应架构的二进制、随包文件与 `SHA256SUMS`：
+从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载同版程序、随包文件和 `SHA256SUMS`，放在同一目录。先运行校验。
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
+```
+
+确认目标程序对应行显示 `OK` 后再安装。以下以 amd64 为例，其他架构请替换文件名。
+
+```bash
 sudo install -d -m 0755 /opt/nsim
 sudo install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
-sudo install -m 0755 nsim_v0.0.1_linux_amd64 /opt/nsim/nsim
+sudo install -m 0755 nsim_v0.0.2_linux_amd64 /opt/nsim/nsim
 sudo install -m 0600 config.example.yaml /opt/nsim/config/config.yaml
 sudo install -m 0644 nsim.service /etc/systemd/system/nsim.service
 sudo systemctl daemon-reload && sudo systemctl enable --now nsim
 curl -fsS http://127.0.0.1:7575/ready
 ```
 
-启动后打开 `http://<主机>:7575` 按首次引导创建管理员账号并确认许可条款。使用浏览器通话（麦克风）、推送通知或扫码功能需经 HTTPS 访问（见 [配置 HTTPS 反向代理](https://docs.nsim.cc/guides/deploy/https-reverse-proxy/)）。
+启动后等待 `/ready` 正文中的 `status` 为 `ok`，再打开 `http://<主机>:7575` 完成首次引导。浏览器通话、推送和扫码请参考 [HTTPS 反向代理指南](https://docs.nsim.cc/guides/deploy/https-reverse-proxy/)。
+
+## 从 v0.0.1 升级
+
+**本次请手动升级。** v0.0.2 正式构建中，通道指针与版本清单两层验签公钥均为空。程序拒绝在线检查、下载和自更新（fail-closed）。手动升级不会产生应用内的 7 天回退点。
+
+1. 记录旧程序或镜像版本，导出[加密备份](https://docs.nsim.cc/guides/deploy/backup-restore/)，检查磁盘空间。等通话、收发和切卡结束，停机后另存原程序、配置和整个数据目录（含主密钥）。
+2. 用同版 `SHA256SUMS` 核验后替换二进制并重启服务，或固定镜像为 `ghcr.io/nsim-project/nsim:0.0.2`，运行 `docker compose pull` 和 `docker compose up -d`。保持原配置与挂载。
+3. 首次启动自动迁移数据库结构 **75 → 78**。**不能只换回旧程序或旧镜像。** 降级前先保存新增数据，再恢复匹配的旧程序、配置和完整备份。快照之后的写入不会合并回来。
+4. 启动时 `/ready` 可能返回 503，旧进程交接时可能返回 200 和 `maintenance`。等 `status=ok` 再核对版本、主密钥、在位卡及注册状态。复核 API 4.1.0 的[权限](https://docs.nsim.cc/reference/api-scopes/)和默认机型。保存内置机型会清空原有四项自定义值，请先备份。
+
+详见[升级与回退](https://docs.nsim.cc/guides/deploy/upgrade/)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
 
 ---
 
 ## 支持平台与架构分级
+
+提供 8 种 Linux 架构的二进制文件，其中 7 种同时提供镜像。具体以发行附件和已构建的镜像为准。
 
 | 分级 | Linux 架构产物 | 容器镜像（`ghcr.io/nsim-project/nsim`） | 说明 |
 | --- | --- | --- | --- |
@@ -152,7 +173,7 @@ curl -fsS http://127.0.0.1:7575/ready
 ## 安全反馈与社区支持
 
 - **安全漏洞**：请勿在公开 Issue 披露，请通过 [GitHub Private Vulnerability Reporting](https://github.com/nsim-project/nsim-release/security/advisories/new) 私密报告（详见 [`SECURITY.md`](SECURITY.md)）。
-- **故障排查与 Issue**：在界面 **诊断 → 诊断包** 选择 **GitHub 反馈包（≤20 MiB）**，下载后直接作为附件提交到 [GitHub Issues](https://github.com/nsim-project/nsim-release/issues/new/choose)；包内已本地脱敏并经维护者 `age` 公钥加密。
+- **故障反馈**请到「设置 › 诊断与反馈」选择「GitHub 加密包」。界面显示 20 MB，程序限额为 20 MiB。确认本地脱敏且内包已加密后，再将下载的包附到 [GitHub Issue](https://github.com/nsim-project/nsim-release/issues/new/choose)。请勿公开「本机明文核对」结果、原始现场记录、配置、密钥或回退快照。
 - **文档与交流**：
   - 在线文档：<https://docs.nsim.cc>（[文档仓库](https://github.com/nsim-project/nsim-docs)）
   - 在线体验（纯浏览器模拟）：<https://preview.nsim.cc>
@@ -168,7 +189,7 @@ curl -fsS http://127.0.0.1:7575/ready
 | [`deploy/docker/docker-compose.yml`](deploy/docker/docker-compose.yml) | Docker Compose 生产部署示例 |
 | [`deploy/systemd/nsim.service`](deploy/systemd/nsim.service) | Linux `systemd` 服务单元模板 |
 | [`deploy/logrotate/nsim`](deploy/logrotate/nsim) | 标准输出日志轮转配置示例 |
-| [`deploy/udev/60-nsim-modem-autosuspend.rules`](deploy/udev/60-nsim-modem-autosuspend.rules) | 可选宿主机 `udev` 规则（关闭模组 USB 自动挂起） |
+| [`deploy/udev/60-nsim-modem-autosuspend.rules`](deploy/udev/60-nsim-modem-autosuspend.rules) | 宿主机可选 `udev` 规则，关闭匹配模组及标准 CCID 读卡器的 USB 自动挂起。读卡器规则不匹配厂商自定义接口类。 |
 | [`Dockerfile.release`](Dockerfile.release) 与 [`tools/pcsc-runtime/`](tools/pcsc-runtime/build.sh) | 多架构容器镜像定义与开源 PC/SC 运行时构建脚本 |
 | [`.github/workflows/publish-image.yml`](.github/workflows/publish-image.yml) | Release 发布后自动触发的多架构 GHCR 构建工作流 |
 | [`SECURITY.md`](SECURITY.md) | 安全漏洞私密报告方式与加密诊断包隐私模型 |

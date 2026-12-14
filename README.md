@@ -50,7 +50,7 @@
 
 > **Binary distribution repository** for official builds, container packaging, deployment templates and issue tracking. nSIM is proprietary. After each release, GitHub Actions verifies the binaries against `SHA256SUMS` before building and publishing the GHCR images.
 
-**v0.0.2** adds terminal profiles, SMS translation and activity-based scheduling. Read [Upgrading from v0.0.1](#upgrading-from-v001) and the [release notes](https://docs.nsim.cc/reference/release-notes/) before upgrading.
+**v0.0.3** adds full Windows 3-arch (`amd64`, `arm64`, `386`) support with a native system tray and Windows Service mode, activates built-in dual-layer Ed25519 signed auto-updates with activation-gated auto-install, and refines wide-screen desktop layout and UI guardrails. Read [Upgrading from v0.0.2](#upgrading-from-v002) and the [release notes](https://docs.nsim.cc/en/reference/release-notes/) before upgrading.
 
 <details>
 <summary><strong>Screenshots — Desktop, Mobile & Dark Mode</strong></summary>
@@ -108,13 +108,13 @@
 
 ## Quick Start
 
-> These commands are for a fresh installation. To keep your existing configuration, follow the [upgrade steps](#upgrading-from-v001). Disable `ModemManager` or exclude your modem to prevent port conflicts. Run `./nsim probe` to check the Linux host's drivers and devices.
+> These commands are for a fresh installation. To keep your existing configuration, follow the [upgrade steps](#upgrading-from-v002). Disable `ModemManager` or exclude your modem on Linux to prevent port conflicts. Run `./nsim probe` to check the Linux host's drivers and devices.
 
-### Option 1: Docker Compose (Recommended)
+### Option 1: Docker Compose (Recommended on Linux)
 
 Place [`docker-compose.yml`](deploy/docker/docker-compose.yml) and [`config.example.yaml`](config/config.example.yaml) in an empty directory. Persist the **entire `/app/data` directory** on local storage. Mounting only the database leaves out `data/secrets/master.key`, which decrypts stored credentials. NFS and SMB are unsupported.
 
-Compose defaults to `ghcr.io/nsim-project/nsim:latest`. To pin a version, set `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.2` in the Compose directory's `.env` file before starting. Image tags omit the `v`. Wait for the image build for your platform to finish.
+Compose defaults to `ghcr.io/nsim-project/nsim:latest`. To pin a version, set `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.3` in the Compose directory's `.env` file before starting. Image tags omit the `v`. Wait for the image build for your platform to finish.
 
 ```bash
 mkdir -p config data logs
@@ -136,37 +136,46 @@ Check that the line for **your binary** says `OK` before installing. This exampl
 ```bash
 sudo install -d -m 0755 /opt/nsim
 sudo install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
-sudo install -m 0755 nsim_v0.0.2_linux_amd64 /opt/nsim/nsim
+sudo install -m 0755 nsim_v0.0.3_linux_amd64 /opt/nsim/nsim
 sudo install -m 0600 config.example.yaml /opt/nsim/config/config.yaml
 sudo install -m 0644 nsim.service /etc/systemd/system/nsim.service
 sudo systemctl daemon-reload && sudo systemctl enable --now nsim
 curl -fsS http://127.0.0.1:7575/ready
 ```
 
-Wait until `/ready` reports `status=ok`, then open `http://<host>:7575` to complete setup. See the [HTTPS reverse proxy guide](https://docs.nsim.cc/guides/deploy/https-reverse-proxy/) for browser calling, Web Push and QR scanning.
+### Option 3: Windows Desktop Tray / Windows Service
 
-## Upgrading from v0.0.1
+Download `nsim_v0.0.3_windows_<arch>.exe` (`amd64`, `arm64`, or `386`; pure Go single binary with no console window) and `SHA256SUMS` from [GitHub Releases](https://github.com/nsim-project/nsim-release/releases), and verify the SHA-256 hash. Place it in the user-private folder **`%LOCALAPPDATA%\nSIM\nsim.exe`** and double-click to start:
 
-**Upgrade manually.** The v0.0.2 release build has no verification keys for either the channel pointer or the release manifest. Signature verification is fail-closed, so the app cannot check for, download or install updates. A manual upgrade does not create a seven-day in-app rollback point.
+- Runs in the Windows system tray and automatically opens `http://127.0.0.1:7575` for initial setup.
+- Right-click the tray icon to open the Web UI, toggle start-on-login or automatic updates, check for updates, open data/log folders, or exit.
+- See the [Windows Installation Guide](https://docs.nsim.cc/en/guides/deploy/install-windows/) for NTFS ACL rules and Windows Service (SCM) deployment.
 
-1. Record the current binary or image version, export an [encrypted backup](https://docs.nsim.cc/guides/deploy/backup-restore/) and check free disk space. Wait for calls, messaging and SIM switches to finish. Stop the service and save the old program, configuration and entire data directory, including the master key.
-2. Verify the new binary against `SHA256SUMS` before replacing it and restarting the service, or pin `ghcr.io/nsim-project/nsim:0.0.2` and run `docker compose pull` followed by `docker compose up -d`. Preserve your configuration and mounts.
-3. The first start migrates the database schema from **75 to 78**. **Restoring only the old binary or image will fail.** Save new data separately before restoring the matching old program, configuration and full backup. Later writes will not be merged.
-4. `/ready` may return 503 during startup. During handoff the outgoing process may return 200 with `maintenance`. Wait for `status=ok`, then check the version, master key, active SIMs and registrations. Review API 4.1.0 [permissions](https://docs.nsim.cc/reference/api-scopes/) and the default terminal profile. Back up custom profiles first, as saving a built-in default clears all four custom fields.
+Wait until `/ready` reports `status=ok`, then open `http://<host>:7575` to complete setup. See the [HTTPS reverse proxy guide](https://docs.nsim.cc/en/guides/deploy/https-reverse-proxy/) for browser calling, Web Push and QR scanning.
 
-See the [upgrade and rollback guide](https://docs.nsim.cc/guides/deploy/upgrade/) and [release notes](https://docs.nsim.cc/reference/release-notes/).
+## Upgrading from v0.0.2
+
+**Upgrade manually once from v0.0.2 or v0.0.1** (earlier builds shipped without embedded verification keys). Starting with **v0.0.3**, official dual-layer Ed25519 keys are built in, enabling verified in-app updates and 7-day automatic rollback points for future releases.
+
+1. Record the current binary or image version, export an [encrypted backup](https://docs.nsim.cc/en/guides/deploy/backup-restore/) and check free disk space. Wait for calls, messaging and SIM switches to finish. Stop the service and save the old program, configuration and entire data directory, including the master key.
+2. Verify the new binary against `SHA256SUMS` before replacing it and restarting the service, or pin `ghcr.io/nsim-project/nsim:0.0.3` and run `docker compose pull` followed by `docker compose up -d`. Preserve your configuration and mounts.
+3. **`v0.0.2 → v0.0.3` keeps database schema 78 (no migration)**; `v0.0.1 → v0.0.3` migrates **75 → 78** automatically on first start.
+4. `/ready` may return 503 during startup and 200 with `maintenance` during handoff. Wait for `status=ok`, then verify version, master key and active devices. Managed installs default to automatic idle updates once initial setup and License Terms are accepted, and can be toggled off anytime in **Settings → About → Software Update** or the Windows tray menu.
+
+See the [upgrade and rollback guide](https://docs.nsim.cc/en/guides/deploy/upgrade/) and [release notes](https://docs.nsim.cc/en/reference/release-notes/).
 
 ---
 
 ## Supported Platforms
 
-Linux binaries target eight architectures. Container images target seven. Check the release assets and published images for availability.
+Pre-built static binaries cover eight Linux architectures and three Windows architectures; container images cover seven Linux architectures. Check release assets and published images for availability.
 
-| Tier | Linux Architectures | Container Image (`ghcr.io/nsim-project/nsim`) | Notes |
+| Tier | Platform & Architectures | Container Image (`ghcr.io/nsim-project/nsim`) | Notes |
 | --- | --- | --- | --- |
-| **Tier-1 (Primary)** | `amd64`, `arm64` | Supported | Primary production targets |
-| **Tier-2 (Experimental)** | `armv7`, `armv6`, `386`, `riscv64`, `ppc64le` | Supported | Cross-compiled & smoke-tested; 32-bit omits Feishu SDK; `ppc64le` omits ALSA native audio |
-| **Tier-2 (Binary Only)** | `loong64` | Not built | Uncompressed static binary only (pinned Alpine base lacks `loong64`) |
+| **Tier-1 (Primary)** | Linux `amd64`, `arm64` | Supported | Primary production targets |
+| **Tier-1 (Windows Desktop / Service)** | Windows `amd64`, `arm64`, `386` | Not built | Pure Go no-console static binary (UPX skipped) with native system tray and SCM service support; `386` omits Feishu SDK; host-side VoLTE is Linux-only |
+| **Tier-2 (Experimental)** | Linux `armv7`, `armv6`, `386`, `riscv64`, `ppc64le` | Supported | Cross-compiled & smoke-tested; 32-bit omits Feishu SDK; `ppc64le` omits ALSA native audio |
+| **Tier-2 (Binary Only)** | Linux `loong64` | Not built | Uncompressed static binary only (pinned Alpine base lacks `loong64`) |
 
 ---
 

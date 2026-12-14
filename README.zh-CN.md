@@ -50,7 +50,7 @@
 
 > **二进制发行仓库**提供官方预编译程序、多架构容器打包文件、配置模板和问题跟踪。nSIM 为闭源软件。Release 发布后，GitHub Actions 校验发行二进制的 `SHA256SUMS`，再构建并推送 GHCR 镜像。
 
-**v0.0.2** 新增对外终端身份、短信翻译和保号顺延。已有安装请先看[从 v0.0.1 升级](#从-v001-升级)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
+**v0.0.3** 新增 Windows 三架构（`amd64` / `arm64` / `386`）完整支持与原生系统托盘、正式启用双层 Ed25519 签名在线自动更新与默认激活门控，并重构桌面宽屏布局与全站交互细节。已有安装请先看[从 v0.0.2 升级](#从-v002-升级)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
 
 <details>
 <summary><strong>更多界面截图（桌面端 / 手机端 / 深色模式）</strong></summary>
@@ -108,13 +108,13 @@
 
 ## 快速开始
 
-> 以下命令仅用于新装。已有安装请按[升级步骤](#从-v001-升级)操作，避免覆盖配置。Linux 主机请先停用 `ModemManager` 或将目标模组排除，避免争用串口和控制口。可用 `./nsim probe` 检查设备与驱动。
+> 以下命令仅用于新装。已有安装请按[升级步骤](#从-v002-升级)操作，避免覆盖配置。Linux 主机请先停用 `ModemManager` 或将目标模组排除，避免争用串口和控制口。可用 `./nsim probe` 检查设备与驱动。
 
-### 方式一：Docker Compose（推荐）
+### 方式一：Docker Compose（Linux 推荐）
 
 将 [`docker-compose.yml`](deploy/docker/docker-compose.yml) 与 [`config.example.yaml`](config/config.example.yaml) 放入空目录。请把整个 `/app/data` 持久化到本地磁盘，保留 `data/secrets/master.key`。只挂载数据库文件会遗漏主密钥，数据目录不支持 NFS / SMB。
 
-Compose 默认使用 `ghcr.io/nsim-project/nsim:latest`。要固定版本，先在 Compose 目录的 `.env` 中设置 `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.2`。镜像标签不带 `v`，请等相应平台的镜像构建完成后再启动。
+Compose 默认使用 `ghcr.io/nsim-project/nsim:latest`。要固定版本，先在 Compose 目录的 `.env` 中设置 `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.3`。镜像标签不带 `v`，请等相应平台的镜像构建完成后再启动。
 
 ```bash
 mkdir -p config data logs
@@ -136,23 +136,31 @@ sha256sum -c --ignore-missing SHA256SUMS
 ```bash
 sudo install -d -m 0755 /opt/nsim
 sudo install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
-sudo install -m 0755 nsim_v0.0.2_linux_amd64 /opt/nsim/nsim
+sudo install -m 0755 nsim_v0.0.3_linux_amd64 /opt/nsim/nsim
 sudo install -m 0600 config.example.yaml /opt/nsim/config/config.yaml
 sudo install -m 0644 nsim.service /etc/systemd/system/nsim.service
 sudo systemctl daemon-reload && sudo systemctl enable --now nsim
 curl -fsS http://127.0.0.1:7575/ready
 ```
 
+### 方式三：Windows 桌面托盘 / Windows 服务
+
+从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载对应架构的 `nsim_v0.0.3_windows_<arch>.exe`（支持 `amd64` / `arm64` / `386`，纯 Go 静态单文件，无黑框）与 `SHA256SUMS` 并核验 SHA-256。推荐放到用户私有目录 **`%LOCALAPPDATA%\nSIM\nsim.exe`** 后直接双击运行：
+
+- 程序常驻右下角系统托盘并自动打开 `http://127.0.0.1:7575` 完成首次引导；
+- 右键托盘菜单支持打开控制台、开机自启、自动更新开关、检查更新、打开数据/日志目录与退出；
+- 详细安装、NTFS 权限要求与 Windows 服务模式见 [Windows 安装指南](https://docs.nsim.cc/guides/deploy/install-windows/)。
+
 启动后等待 `/ready` 正文中的 `status` 为 `ok`，再打开 `http://<主机>:7575` 完成首次引导。浏览器通话、推送和扫码请参考 [HTTPS 反向代理指南](https://docs.nsim.cc/guides/deploy/https-reverse-proxy/)。
 
-## 从 v0.0.1 升级
+## 从 v0.0.2 升级
 
-**本次请手动升级。** v0.0.2 正式构建中，通道指针与版本清单两层验签公钥均为空。程序拒绝在线检查、下载和自更新（fail-closed）。手动升级不会产生应用内的 7 天回退点。
+**从 v0.0.2 / v0.0.1 升至 v0.0.3 需手动替换一次程序或镜像**（旧版未内置正式签名公钥）；升至 **v0.0.3** 后，后续版本即可使用内置双层 Ed25519 签名的应用内自动更新与 7 天自动回退点。
 
 1. 记录旧程序或镜像版本，导出[加密备份](https://docs.nsim.cc/guides/deploy/backup-restore/)，检查磁盘空间。等通话、收发和切卡结束，停机后另存原程序、配置和整个数据目录（含主密钥）。
-2. 用同版 `SHA256SUMS` 核验后替换二进制并重启服务，或固定镜像为 `ghcr.io/nsim-project/nsim:0.0.2`，运行 `docker compose pull` 和 `docker compose up -d`。保持原配置与挂载。
-3. 首次启动自动迁移数据库结构 **75 → 78**。**不能只换回旧程序或旧镜像。** 降级前先保存新增数据，再恢复匹配的旧程序、配置和完整备份。快照之后的写入不会合并回来。
-4. 启动时 `/ready` 可能返回 503，旧进程交接时可能返回 200 和 `maintenance`。等 `status=ok` 再核对版本、主密钥、在位卡及注册状态。复核 API 4.1.0 的[权限](https://docs.nsim.cc/reference/api-scopes/)和默认机型。保存内置机型会清空原有四项自定义值，请先备份。
+2. 用同版 `SHA256SUMS` 核验后替换二进制并重启服务，或固定镜像为 `ghcr.io/nsim-project/nsim:0.0.3`，运行 `docker compose pull` 和 `docker compose up -d`。保持原配置与挂载。
+3. **`v0.0.2 → v0.0.3` 保持数据库结构 78（无迁移）**；`v0.0.1 → v0.0.3` 首次启动自动迁移 **75 → 78**。
+4. 启动时 `/ready` 可能返回 503，交接期可能返回 200 与 `maintenance`。等 `status=ok` 再核对版本、主密钥与在位设备。受管环境默认开启空闲自动安装，完成首次引导并同意许可条款后生效，可在「设置 › 关于 › 软件更新」或 Windows 托盘菜单随时关闭。
 
 详见[升级与回退](https://docs.nsim.cc/guides/deploy/upgrade/)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
 
@@ -160,13 +168,14 @@ curl -fsS http://127.0.0.1:7575/ready
 
 ## 支持平台与架构分级
 
-提供 8 种 Linux 架构的二进制文件，其中 7 种同时提供镜像。具体以发行附件和已构建的镜像为准。
+提供 8 种 Linux 架构与 3 种 Windows 架构的静态二进制文件，其中 7 种 Linux 架构同时提供容器镜像。具体以发行附件和已构建的镜像为准。
 
-| 分级 | Linux 架构产物 | 容器镜像（`ghcr.io/nsim-project/nsim`） | 说明 |
+| 分级 | 平台与架构产物 | 容器镜像（`ghcr.io/nsim-project/nsim`） | 说明 |
 | --- | --- | --- | --- |
-| **Tier-1（主力推荐）** | `amd64`、`arm64` | 支持 | 推荐用于生产部署 |
-| **Tier-2（实验支持）** | `armv7`、`armv6`、`386`、`riscv64`、`ppc64le` | 支持 | 跨平台编译与基础启动验证通过；32 位不含飞书通知；`ppc64le` 不含 ALSA 原生声卡 |
-| **Tier-2（仅裸机）** | `loong64` | 无镜像 | 未经 UPX 压缩的静态二进制（钉住的 Alpine 基础镜像不含 `loong64`） |
+| **Tier-1（主力推荐）** | Linux `amd64`、`arm64` | 支持 | 推荐用于生产部署 |
+| **Tier-1（Windows 桌面 / 服务）** | Windows `amd64`、`arm64`、`386` | 无镜像 | 纯 Go 无黑框静态单文件（跳过 UPX），内置系统托盘与 SCM 服务支持；`386` 不含飞书通知；主机侧 VoLTE 仅限 Linux |
+| **Tier-2（实验支持）** | Linux `armv7`、`armv6`、`386`、`riscv64`、`ppc64le` | 支持 | 跨平台编译与基础启动验证通过；32 位不含飞书通知；`ppc64le` 不含 ALSA 原生声卡 |
+| **Tier-2（仅裸机）** | Linux `loong64` | 无镜像 | 未经 UPX 压缩的静态二进制（钉住的 Alpine 基础镜像不含 `loong64`） |
 
 ---
 

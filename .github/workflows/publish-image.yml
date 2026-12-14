@@ -29,6 +29,8 @@ concurrency:
 
 jobs:
   publish:
+    # 忽略非版本标签（例如软件自动更新通道指针托管标签 update-channels），避免触发无意义的镜像构建失败。
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout release repository
@@ -68,6 +70,10 @@ jobs:
             exit 1
           fi
 
+          if [[ "$tag" =~ -[0-9]+-g[0-9a-fA-F]+$ ]]; then
+            echo "::error::Commit distance is not a release tag"
+            exit 1
+          fi
           push_latest="false"
           if [ "$semver_pre" = "false" ]; then
             if [ "$tag_latest" = "true" ]; then
@@ -78,6 +84,7 @@ jobs:
           fi
 
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "exact_image=${IMAGE}:${ver}" >> "$GITHUB_OUTPUT"
           {
             echo "tags<<EOF"
             echo "${IMAGE}:${ver}"
@@ -126,7 +133,7 @@ jobs:
           for f in "${required_files[@]}"; do
             test -f "release-assets/$f" || { echo "::error::Missing release asset: $f"; exit 1; }
           done
-          (cd release-assets && sha256sum -c --ignore-missing SHA256SUMS)
+          python3 -I tools/release/verify_sums.py release-assets "${required_files[@]}"
 
           # Stage minimal Docker build context matching Dockerfile.release
           declare -A arch_map=(
@@ -161,17 +168,33 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push multi-arch image
+      - name: Build multi-arch OCI archive
         uses: docker/build-push-action@v6
         with:
           context: ./ctx
           file: ./ctx/Dockerfile
           platforms: linux/amd64,linux/arm64,linux/arm/v7,linux/arm/v6,linux/386,linux/riscv64,linux/ppc64le
-          push: true
+          outputs: type=oci,dest=image.tar
           provenance: false
           sbom: false
           build-args: |
             VERSION=${{ steps.meta.outputs.tag }}
-          tags: ${{ steps.meta.outputs.tags }}
+          tags: ${{ steps.meta.outputs.exact_image }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+      - name: Verify and publish the same OCI archive
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          set -euo pipefail
+          python3 -I tools/release/check_image.py --oci image.tar \
+            --release-dir release-assets --version "$TAG" --extract-dir scan \
+            --arch-platforms "amd64=linux/amd64 arm64=linux/arm64 armv7=linux/arm/v7 armv6=linux/arm/v6 386=linux/386 riscv64=linux/riscv64 ppc64le=linux/ppc64le"
+          if ! command -v skopeo >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y skopeo
+          fi
+          while IFS= read -r tag; do
+            [ -z "$tag" ] || skopeo copy --all --dest-authfile "$HOME/.docker/config.json" oci-archive:image.tar "docker://$tag"
+          done <<< "$TAGS"

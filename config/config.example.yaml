@@ -35,6 +35,9 @@ server:
   # 允许采信 X-Forwarded-For / X-Real-IP 的反向代理 IP 或 CIDR 列表（如 ["127.0.0.1", "10.0.0.0/8"]）。
   # 默认留空（不信任任何代理，仅使用直连 TCP 对端地址），防止直连场景被伪造来源 IP 绕过登录限流与审计记录。
   trusted_proxies: []
+  # MCP 浏览器客户端的可信来源，写完整协议、主机和非默认端口，如 ["https://console.example.com"]。
+  # 默认仅接受明确的环回来源或无 Origin 的客户端。代理终止 TLS 时填浏览器使用的 HTTPS 来源。
+  mcp_trusted_origins: []
   # 打开 Debug 级日志（影响全部模块的既有日志），并让 gin 跑在 debug 模式。默认 false。
   debug: false
   # 启动即开启的数据面调试域，逗号分隔，如 "rtp,esp"；"all" 全开，留空关闭。
@@ -460,7 +463,7 @@ carrier_config:
 auto_update:
   # 彻底停用外联检查与自更新。默认 false。
   disabled: false
-  # 覆盖清单与通道指针的基准地址（仅改下载地址，验签公钥环不变）。留空默认用 https://dl.nsim.cc/nsim/ 与 GitHub Releases。
+  # 覆盖清单与通道指针的基准地址（仅改下载地址，验签公钥环不变）。留空默认使用 GitHub Releases（nsim-project/nsim-release）。
   manifest_base_url: ""
   # 后台检查更新周期（小时，1–168）。默认 6（带 ±10% 抖动）。
   check_interval_hours: 6

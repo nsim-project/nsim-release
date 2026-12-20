@@ -4,7 +4,7 @@
 #
 #     install -m 0644 deploy/systemd/nsim.service /etc/systemd/system/nsim.service
 #     systemctl daemon-reload && systemctl enable --now nsim
-#     curl -fsS http://127.0.0.1:7575/ready
+#     curl -fsS http://127.0.0.1:6746/ready
 #
 # # 为什么要有它
 #

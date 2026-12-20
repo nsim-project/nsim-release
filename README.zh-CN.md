@@ -50,7 +50,7 @@
 
 > **二进制发行仓库**提供官方预编译程序、多架构容器打包文件、配置模板和问题跟踪。nSIM 为闭源软件。Release 发布后，GitHub Actions 校验发行二进制的 `SHA256SUMS`，再构建并推送 GHCR 镜像。
 
-**v0.0.3** 新增 Windows 三架构（`amd64` / `arm64` / `386`）完整支持与原生系统托盘、正式启用双层 Ed25519 签名在线自动更新与默认激活门控，并重构桌面宽屏布局与全站交互细节。已有安装请先看[从 v0.0.2 升级](#从-v002-升级)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
+**v0.0.4** 新增通话记录未读/全部已读与结构化未接/拒接来电分类、短信收信卡运营商图标与紧凑号码展示、按卡 VoWiFi 注册连续性监控，新装默认端口切换为 `6746`，并将 IMS 协议栈升级至 `imsue v0.4.28` 与全面加固 QMI/MBIM/Windows WWAN 数据承载。已有安装请先看[从 v0.0.3 升级](#从-v003-升级)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
 
 <details>
 <summary><strong>更多界面截图（桌面端 / 手机端 / 深色模式）</strong></summary>
@@ -108,19 +108,19 @@
 
 ## 快速开始
 
-> 以下命令仅用于新装。已有安装请按[升级步骤](#从-v002-升级)操作，避免覆盖配置。Linux 主机请先停用 `ModemManager` 或将目标模组排除，避免争用串口和控制口。可用 `./nsim probe` 检查设备与驱动。
+> 以下命令仅用于新装。已有安装请按[升级步骤](#从-v003-升级)操作，避免覆盖配置。Linux 主机请先停用 `ModemManager` 或将目标模组排除，避免争用串口和控制口。可用 `./nsim probe` 检查设备与驱动。
 
 ### 方式一：Docker Compose（Linux 推荐）
 
 将 [`docker-compose.yml`](deploy/docker/docker-compose.yml) 与 [`config.example.yaml`](config/config.example.yaml) 放入空目录。请把整个 `/app/data` 持久化到本地磁盘，保留 `data/secrets/master.key`。只挂载数据库文件会遗漏主密钥，数据目录不支持 NFS / SMB。
 
-Compose 默认使用 `ghcr.io/nsim-project/nsim:latest`。要固定版本，先在 Compose 目录的 `.env` 中设置 `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.3`。镜像标签不带 `v`，请等相应平台的镜像构建完成后再启动。
+Compose 默认使用 `ghcr.io/nsim-project/nsim:latest`。要固定版本，先在 Compose 目录的 `.env` 中设置 `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.4`。镜像标签不带 `v`，请等相应平台的镜像构建完成后再启动。
 
 ```bash
 mkdir -p config data logs
 cp config.example.yaml config/config.yaml && chmod 600 config/config.yaml
 docker compose up -d
-curl -fsS http://127.0.0.1:7575/ready
+curl -fsS http://127.0.0.1:6746/ready
 ```
 
 ### 方式二：预编译静态二进制（Linux `systemd`）
@@ -136,31 +136,31 @@ sha256sum -c --ignore-missing SHA256SUMS
 ```bash
 sudo install -d -m 0755 /opt/nsim
 sudo install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
-sudo install -m 0755 nsim_v0.0.3_linux_amd64 /opt/nsim/nsim
+sudo install -m 0755 nsim_v0.0.4_linux_amd64 /opt/nsim/nsim
 sudo install -m 0600 config.example.yaml /opt/nsim/config/config.yaml
 sudo install -m 0644 nsim.service /etc/systemd/system/nsim.service
 sudo systemctl daemon-reload && sudo systemctl enable --now nsim
-curl -fsS http://127.0.0.1:7575/ready
+curl -fsS http://127.0.0.1:6746/ready
 ```
 
 ### 方式三：Windows 桌面托盘 / Windows 服务
 
-从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载对应架构的 `nsim_v0.0.3_windows_<arch>.exe`（支持 `amd64` / `arm64` / `386`，纯 Go 静态单文件，无黑框）与 `SHA256SUMS` 并核验 SHA-256。推荐放到用户私有目录 **`%LOCALAPPDATA%\nSIM\nsim.exe`** 后直接双击运行：
+从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载对应架构的 `nsim_v0.0.4_windows_<arch>.exe`（支持 `amd64` / `arm64` / `386`，纯 Go 静态单文件，无黑框）与 `SHA256SUMS` 并核验 SHA-256。推荐放到用户私有目录 **`%LOCALAPPDATA%\nSIM\nsim.exe`** 后直接双击运行：
 
-- 程序常驻右下角系统托盘并自动打开 `http://127.0.0.1:7575` 完成首次引导；
+- 程序常驻右下角系统托盘并自动打开 `http://127.0.0.1:6746` 完成首次引导；
 - 右键托盘菜单支持打开控制台、开机自启、自动更新开关、检查更新、打开数据/日志目录与退出；
 - 详细安装、NTFS 权限要求与 Windows 服务模式见 [Windows 安装指南](https://docs.nsim.cc/guides/deploy/install-windows/)。
 
-启动后等待 `/ready` 正文中的 `status` 为 `ok`，再打开 `http://<主机>:7575` 完成首次引导。浏览器通话、推送和扫码请参考 [HTTPS 反向代理指南](https://docs.nsim.cc/guides/deploy/https-reverse-proxy/)。
+启动后等待 `/ready` 正文中的 `status` 为 `ok`，再打开 `http://<主机>:6746` 完成首次引导。浏览器通话、推送和扫码请参考 [HTTPS 反向代理指南](https://docs.nsim.cc/guides/deploy/https-reverse-proxy/)。
 
-## 从 v0.0.2 升级
+## 从 v0.0.3 升级
 
-**从 v0.0.2 / v0.0.1 升至 v0.0.3 需手动替换一次程序或镜像**（旧版未内置正式签名公钥）；升至 **v0.0.3** 后，后续版本即可使用内置双层 Ed25519 签名的应用内自动更新与 7 天自动回退点。
+**已升至 v0.0.3 的受管 Linux 二进制（`systemd`/`procd`）与 Windows 安装支持直接应用内一键/自动更新至 v0.0.4**（自动保留 7 天回退点）。仍在 v0.0.2 / v0.0.1 的实例仍需手动替换一次程序或镜像。
 
-1. 记录旧程序或镜像版本，导出[加密备份](https://docs.nsim.cc/guides/deploy/backup-restore/)，检查磁盘空间。等通话、收发和切卡结束，停机后另存原程序、配置和整个数据目录（含主密钥）。
-2. 用同版 `SHA256SUMS` 核验后替换二进制并重启服务，或固定镜像为 `ghcr.io/nsim-project/nsim:0.0.3`，运行 `docker compose pull` 和 `docker compose up -d`。保持原配置与挂载。
-3. **`v0.0.2 → v0.0.3` 保持数据库结构 78（无迁移）**；`v0.0.1 → v0.0.3` 首次启动自动迁移 **75 → 78**。
-4. 启动时 `/ready` 可能返回 503，交接期可能返回 200 与 `maintenance`。等 `status=ok` 再核对版本、主密钥与在位设备。受管环境默认开启空闲自动安装，完成首次引导并同意许可条款后生效，可在「设置 › 关于 › 软件更新」或 Windows 托盘菜单随时关闭。
+1. 记录旧程序或镜像版本，导出[加密备份](https://docs.nsim.cc/guides/deploy/backup-restore/)，检查磁盘空间。等通话、收发和切卡结束再操作。
+2. v0.0.3 受管实例可直接在「设置 › 关于 › 软件更新」检查并安装（或等待空闲自动安装）；手动替换二进制请用同版 `SHA256SUMS` 核验，Docker 请固定镜像为 `ghcr.io/nsim-project/nsim:0.0.4` 并执行 `docker compose pull && docker compose up -d`。已有 `config.yaml` 中配置的端口保持不变，仅新装默认使用端口 **`6746`**。
+3. **`v0.0.3 → v0.0.4` 首次启动自动迁移数据库结构 `78 → 83`**（从 v0.0.1 直接升级为 `75 → 83`），旧版无法直接打开新库，降级需恢复升级前备份。
+4. 启动时 `/ready` 可能返回 503，交接期可能返回 200 与 `maintenance`。等 `status=ok` 再核对版本、主密钥与在位设备。
 
 详见[升级与回退](https://docs.nsim.cc/guides/deploy/upgrade/)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
 

@@ -50,7 +50,7 @@
 
 > **Binary distribution repository** for official builds, container packaging, deployment templates and issue tracking. nSIM is proprietary. After each release, GitHub Actions verifies the binaries against `SHA256SUMS` before building and publishing the GHCR images.
 
-**v0.0.3** adds full Windows 3-arch (`amd64`, `arm64`, `386`) support with a native system tray and Windows Service mode, activates built-in dual-layer Ed25519 signed auto-updates with activation-gated auto-install, and refines wide-screen desktop layout and UI guardrails. Read [Upgrading from v0.0.2](#upgrading-from-v002) and the [release notes](https://docs.nsim.cc/en/reference/release-notes/) before upgrading.
+**v0.0.4** adds unread call records with one-click Mark All Read and structured missed/rejected call classification, receiving-card operator icons and compact local numbers in SMS threads, per-SIM VoWiFi registration continuity monitoring, switches the default port for new installs to `6746`, and hardens the IMS stack (`imsue v0.4.28`) alongside QMI/MBIM/Windows WWAN bearers. Read [Upgrading from v0.0.3](#upgrading-from-v003) and the [release notes](https://docs.nsim.cc/en/reference/release-notes/) before upgrading.
 
 <details>
 <summary><strong>Screenshots — Desktop, Mobile & Dark Mode</strong></summary>
@@ -108,19 +108,19 @@
 
 ## Quick Start
 
-> These commands are for a fresh installation. To keep your existing configuration, follow the [upgrade steps](#upgrading-from-v002). Disable `ModemManager` or exclude your modem on Linux to prevent port conflicts. Run `./nsim probe` to check the Linux host's drivers and devices.
+> These commands are for a fresh installation. To keep your existing configuration, follow the [upgrade steps](#upgrading-from-v003). Disable `ModemManager` or exclude your modem on Linux to prevent port conflicts. Run `./nsim probe` to check the Linux host's drivers and devices.
 
 ### Option 1: Docker Compose (Recommended on Linux)
 
 Place [`docker-compose.yml`](deploy/docker/docker-compose.yml) and [`config.example.yaml`](config/config.example.yaml) in an empty directory. Persist the **entire `/app/data` directory** on local storage. Mounting only the database leaves out `data/secrets/master.key`, which decrypts stored credentials. NFS and SMB are unsupported.
 
-Compose defaults to `ghcr.io/nsim-project/nsim:latest`. To pin a version, set `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.3` in the Compose directory's `.env` file before starting. Image tags omit the `v`. Wait for the image build for your platform to finish.
+Compose defaults to `ghcr.io/nsim-project/nsim:latest`. To pin a version, set `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.4` in the Compose directory's `.env` file before starting. Image tags omit the `v`. Wait for the image build for your platform to finish.
 
 ```bash
 mkdir -p config data logs
 cp config.example.yaml config/config.yaml && chmod 600 config/config.yaml
 docker compose up -d
-curl -fsS http://127.0.0.1:7575/ready
+curl -fsS http://127.0.0.1:6746/ready
 ```
 
 ### Option 2: Pre-built Static Binary (Linux `systemd`)
@@ -136,31 +136,31 @@ Check that the line for **your binary** says `OK` before installing. This exampl
 ```bash
 sudo install -d -m 0755 /opt/nsim
 sudo install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
-sudo install -m 0755 nsim_v0.0.3_linux_amd64 /opt/nsim/nsim
+sudo install -m 0755 nsim_v0.0.4_linux_amd64 /opt/nsim/nsim
 sudo install -m 0600 config.example.yaml /opt/nsim/config/config.yaml
 sudo install -m 0644 nsim.service /etc/systemd/system/nsim.service
 sudo systemctl daemon-reload && sudo systemctl enable --now nsim
-curl -fsS http://127.0.0.1:7575/ready
+curl -fsS http://127.0.0.1:6746/ready
 ```
 
 ### Option 3: Windows Desktop Tray / Windows Service
 
-Download `nsim_v0.0.3_windows_<arch>.exe` (`amd64`, `arm64`, or `386`; pure Go single binary with no console window) and `SHA256SUMS` from [GitHub Releases](https://github.com/nsim-project/nsim-release/releases), and verify the SHA-256 hash. Place it in the user-private folder **`%LOCALAPPDATA%\nSIM\nsim.exe`** and double-click to start:
+Download `nsim_v0.0.4_windows_<arch>.exe` (`amd64`, `arm64`, or `386`; pure Go single binary with no console window) and `SHA256SUMS` from [GitHub Releases](https://github.com/nsim-project/nsim-release/releases), and verify the SHA-256 hash. Place it in the user-private folder **`%LOCALAPPDATA%\nSIM\nsim.exe`** and double-click to start:
 
-- Runs in the Windows system tray and automatically opens `http://127.0.0.1:7575` for initial setup.
+- Runs in the Windows system tray and automatically opens `http://127.0.0.1:6746` for initial setup.
 - Right-click the tray icon to open the Web UI, toggle start-on-login or automatic updates, check for updates, open data/log folders, or exit.
 - See the [Windows Installation Guide](https://docs.nsim.cc/en/guides/deploy/install-windows/) for NTFS ACL rules and Windows Service (SCM) deployment.
 
-Wait until `/ready` reports `status=ok`, then open `http://<host>:7575` to complete setup. See the [HTTPS reverse proxy guide](https://docs.nsim.cc/en/guides/deploy/https-reverse-proxy/) for browser calling, Web Push and QR scanning.
+Wait until `/ready` reports `status=ok`, then open `http://<host>:6746` to complete setup. See the [HTTPS reverse proxy guide](https://docs.nsim.cc/en/guides/deploy/https-reverse-proxy/) for browser calling, Web Push and QR scanning.
 
-## Upgrading from v0.0.2
+## Upgrading from v0.0.3
 
-**Upgrade manually once from v0.0.2 or v0.0.1** (earlier builds shipped without embedded verification keys). Starting with **v0.0.3**, official dual-layer Ed25519 keys are built in, enabling verified in-app updates and 7-day automatic rollback points for future releases.
+**Managed Linux binary (`systemd`/`procd`) and Windows installations on v0.0.3 support verified in-app updates directly to v0.0.4** (with a 7-day automatic rollback point). Installations still on v0.0.2 or v0.0.1 must upgrade manually once.
 
-1. Record the current binary or image version, export an [encrypted backup](https://docs.nsim.cc/en/guides/deploy/backup-restore/) and check free disk space. Wait for calls, messaging and SIM switches to finish. Stop the service and save the old program, configuration and entire data directory, including the master key.
-2. Verify the new binary against `SHA256SUMS` before replacing it and restarting the service, or pin `ghcr.io/nsim-project/nsim:0.0.3` and run `docker compose pull` followed by `docker compose up -d`. Preserve your configuration and mounts.
-3. **`v0.0.2 → v0.0.3` keeps database schema 78 (no migration)**; `v0.0.1 → v0.0.3` migrates **75 → 78** automatically on first start.
-4. `/ready` may return 503 during startup and 200 with `maintenance` during handoff. Wait for `status=ok`, then verify version, master key and active devices. Managed installs default to automatic idle updates once initial setup and License Terms are accepted, and can be toggled off anytime in **Settings → About → Software Update** or the Windows tray menu.
+1. Record the current binary or image version, export an [encrypted backup](https://docs.nsim.cc/en/guides/deploy/backup-restore/) and check free disk space. Wait for active calls, messaging and SIM switches to finish.
+2. On v0.0.3 supervised hosts, check and install from **Settings → About → Software Update** (or wait for idle auto-install). For manual binary or Docker upgrades, verify the binary against `SHA256SUMS` before replacing it, or pin `ghcr.io/nsim-project/nsim:0.0.4` and run `docker compose pull && docker compose up -d`. Existing `config.yaml` port settings remain unchanged; new installs default to port **`6746`**.
+3. **`v0.0.3 → v0.0.4` automatically migrates database schema `78 → 83`** (`75 → 83` from v0.0.1). Downgrading to an older binary requires restoring a pre-upgrade backup.
+4. `/ready` may return 503 during startup and 200 with `maintenance` during handoff. Wait for `status=ok`, then verify version, master key and active devices.
 
 See the [upgrade and rollback guide](https://docs.nsim.cc/en/guides/deploy/upgrade/) and [release notes](https://docs.nsim.cc/en/reference/release-notes/).
 

@@ -4,7 +4,7 @@
 由 docker-release.sh 调用，不单独用。为什么要它：镜像推出去之后就收不回来了，
 而「镜像里有没有源码 / .git / 别的二进制」在 docker build 的输出里根本看不出来。
 
-做四件事，任何一件不过就非零退出：
+做五件事，任何一件不过就非零退出：
 
 1. index 里的平台与预期一一对应（少一个说明那个平台没构建出来，多一个说明混进了别的东西，
    例如 provenance 证明 —— 那是 unknown/unknown 平台，带构建环境信息，脚本已用 --provenance=false 关掉）。
@@ -14,6 +14,8 @@
 4. 所有层里不许有源码形态的路径（*.go、go.mod、vendor/、.git、web/src …）。
    顺带把每个平台除 /app/nsim 外的全部普通文件与镜像配置解到 --extract-dir，交给 binscan 扫禁用字符串
    （/app/nsim 已在 make release 里扫过，这里只比哈希）。
+
+5. 按最终合并状态核对容器许可全文摘要、书面承诺和每个 apk 包的完整版本。
 
 用法：
     check_image.py --oci X.tar --release-dir dist/release/v1.0.0 --version v1.0.0 \
@@ -40,6 +42,71 @@ FORBIDDEN_PATH = re.compile(
 
 # 镜像 /app/ 下必须有、且与发布目录同名文件逐字节一致的许可文件（Dockerfile.release、docker-release.sh 放进去）。
 LEGAL_FILES = ("LICENSE", "EULA.md", "THIRD_PARTY_NOTICES.txt")
+
+CONTAINER_LEGAL_FILES = ("GPL-2.0.txt", "LGPL-2.1.txt", "CONTAINER_SOURCE_OFFER.txt")
+LICENSE_HASHES = {
+    "GPL-2.0.txt": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+    "LGPL-2.1.txt": "9f3f04d139eb08ddc28cbf7276a2963ba44141016a077ce5f3748fee5b61d02f",
+}
+APK_DB = "lib/apk/db/installed"
+OFFER = "app/CONTAINER_SOURCE_OFFER.txt"
+OFFER_HEADER = "P\tV\tA\tL\to\tc"
+OFFER_TERMS = (
+    "GPLv2 §3(b)", "LGPLv2.1 §4", "LGPLv2.1 §6(b)", "LGPLv2.1 §6(c)",
+    "Written Offer", "at least three (3) years", "any third party",
+    "complete machine-readable copy of the corresponding source code",
+    "distribution patches", "APKBUILD", "build and installation scripts",
+    "cost of physically performing source distribution", "https://github.com/nsim-project/nsim-release/issues",
+    "/app/GPL-2.0.txt", "/app/LGPL-2.1.txt", "/opt/nsim/pcsc/VERSIONS",
+    "/opt/nsim/pcsc/sources/", "/opt/nsim/pcsc/licenses/SOURCE_OFFER.txt",
+)
+
+
+def installed_packages(data):
+    # 字段的值仍可包含冒号。独立解析最终数据库，避免照抄构建脚本的漏包错误。
+    record = {}
+    for line in data.decode().splitlines() + [""]:
+        if line:
+            if line.startswith(("P:", "V:")):
+                if line[0] in record:
+                    raise ValueError("apk 软件包字段重复")
+                record[line[0]] = line[2:]
+        elif record:
+            if not record.get("P") or not record.get("V"):
+                raise ValueError("apk 软件包缺少名称或版本")
+            yield record["P"], record["V"]
+            record = {}
+
+
+def check_container_legal(tree, payloads):
+    for name in CONTAINER_LEGAL_FILES:
+        digest = tree.get("app/" + name)
+        if digest in (None, "special", "dir", hashlib.sha256(b"").hexdigest()):
+            raise ValueError(f"/app/{name} 缺失或不是非空普通文件")
+        if name in LICENSE_HASHES and digest != LICENSE_HASHES[name]:
+            raise ValueError(f"/app/{name} 许可摘要错误")
+
+    # 只由合并树的最终摘要定位正文，旧层中已被覆盖或删除的文件不能充当证据。
+    text = payloads[tree[OFFER]].decode()
+    preamble, sep, table = text.partition("\n" + OFFER_HEADER + "\n")
+    normalized = " ".join(preamble.split())
+    for term in OFFER_TERMS:
+        if term not in normalized:
+            raise ValueError(f"源码声明缺少 {term}")
+    if not sep or not table.strip():
+        raise ValueError("缺少 apk 清单")
+    offered = set()
+    for row in table.splitlines():
+        cols = row.split("\t")
+        if len(cols) != 6 or not all(cols[:3]):
+            raise ValueError("apk 清单记录格式错误")
+        offered.add(tuple(cols[:2]))
+    if APK_DB in tree:
+        if tree[APK_DB] not in payloads:
+            raise ValueError("apk 数据库不是普通文件")
+        installed = set(installed_packages(payloads[tree[APK_DB]]))
+        if not installed or installed != offered:
+            raise ValueError(f"源码声明与 apk 包名和版本不一致 {sorted(installed ^ offered)}")
 
 
 def platform_key(p):
@@ -79,7 +146,7 @@ def blob(oci, descriptor):
     return data
 
 
-def merge_layer(tree, layer, out, files):
+def merge_layer(tree, layer, out, files, payloads):
     # whiteout 只影响先前的层，无论标记在当前层中的排列顺序。
     updates = {}
     removed = set()
@@ -106,6 +173,8 @@ def merge_layer(tree, layer, out, files):
         elif member.isfile():
             data = layer.extractfile(member).read()
             updates[name] = hashlib.sha256(data).hexdigest()
+            if name in (OFFER, APK_DB):
+                payloads[updates[name]] = data
             if name != "app/nsim":
                 # 使用顺序编号，归档内的路径不会影响宿主文件名或 xargs 参数。
                 dest = os.path.join(out, f"file-{len(files)}")
@@ -206,10 +275,15 @@ def main():
             files.append(config_path)
 
             tree = {}
+            payloads = {}
             for layer in manifest["layers"]:
                 raw = blob(oci, layer)
                 with tarfile.open(fileobj=io.BytesIO(raw), mode="r:*") as lt:
-                    merge_layer(tree, lt, out_dir, files)
+                    merge_layer(tree, lt, out_dir, files, payloads)
+            try:
+                check_container_legal(tree, payloads)
+            except ValueError as exc:
+                errors.append(f"{plat} {exc}")
             nsim_digest = tree.get("app/nsim")
             legal_digests = {name: tree.get("app/" + name) for name in LEGAL_FILES}
             want_path = os.path.join(args.release_dir, f"nsim_{args.version}_linux_{arch}")

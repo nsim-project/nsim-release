@@ -152,6 +152,7 @@ jobs:
             chmod 0755 "ctx/bin/${plat}/nsim"
           done
           cp release-assets/LICENSE release-assets/EULA.md release-assets/THIRD_PARTY_NOTICES.txt ctx/legal/
+          cp deploy/legal/GPL-2.0.txt deploy/legal/LGPL-2.1.txt deploy/legal/gen-container-source-offer.sh ctx/legal/
           cp -R tools/pcsc-runtime ctx/tools/pcsc-runtime
           cp Dockerfile.release ctx/Dockerfile
 

@@ -50,7 +50,7 @@
 
 > **二进制发行仓库**提供官方预编译程序、多架构容器打包文件、配置模板和问题跟踪。nSIM 为闭源软件。Release 发布后，GitHub Actions 校验发行二进制的 `SHA256SUMS`，再构建并推送 GHCR 镜像。
 
-**v0.0.4** 新增通话记录未读/全部已读与结构化未接/拒接来电分类、短信收信卡运营商图标与紧凑号码展示、按卡 VoWiFi 注册连续性监控，新装默认端口切换为 `6746`，并将 IMS 协议栈升级至 `imsue v0.4.28` 与全面加固 QMI/MBIM/Windows WWAN 数据承载。已有安装请先看[从 v0.0.3 升级](#从-v003-升级)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
+**v0.0.5** 新增 4 个纯 Go 长连接交互机器人渠道（企业微信智能机器人、钉钉、Discord、Slack）构成 12 渠道富交互通知，新增 Windows 漫游数据默认防护并保留模组原生 IMS / VoLTE（尚未在 Windows 真机实测），按实际连续注册时长重构 VoWiFi 自动恢复稳定期，升级 IMS 协议栈（`imsue v0.5.1`）与容器内置 `pcsc-lite`（`2.5.5`），显著缩减安装包体积并将 OpenAPI 升至 `5.2.0`。已有安装请先看[从 v0.0.4 升级](#从-v004-升级)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
 
 <details>
 <summary><strong>更多界面截图（桌面端 / 手机端 / 深色模式）</strong></summary>
@@ -97,7 +97,7 @@
 | **模组与读卡器** | 支持高通 4G / 5G 模组（Quectel EC20/EC25/EG25/EM20/RM5xx 等）USB / PCIe MHI 热插拔、AT / QMI / MBIM、原生 USB CCID、独占 PC/SC 与分级自愈。`./nsim probe` 只读探测，输出已脱敏。 |
 | **[对外终端身份](https://docs.nsim.cc/guides/devices/terminal-identity/)** | 全局可选 Apple、Samsung、Google 三品牌 34 款机型，默认 iPhone 18 Pro Max。模组和读卡器可单独选机型或填通过 Luhn 校验的自有 15 位备用 IMEI。SIP User-Agent 按品牌匹配，已有会话重连后生效。机型目录仅用于协议身份，硬件兼容性见[支持列表](https://docs.nsim.cc/reference/supported-modems/)。 |
 | **按卡隔离代理** | SOCKS5 / HTTP 入站代理通过 `SO_BINDTODEVICE` 绑定模组网卡，DNS 查询也经该网卡发出，支持账期额度和提醒。VoWiFi 出口单独配置。支持手动或定时换 IP，繁忙时自动重拨可能延后，只有同一地址族的公网地址发生变化才确认换 IP 成功。 |
-| **短信、彩信与通知** | 按可用性从 VoWiFi、主机侧 VoLTE 和蜂窝通道收发短信。支持未读筛选、全文定位、多字符集彩信、多轮 USSD、黄页与拦截，可按规则转发到 Telegram、Bark、飞书、邮件、PushPlus、QQ、Webhook 和浏览器推送。 |
+| **短信、彩信与通知** | 按可用性从 VoWiFi、主机侧 VoLTE 和蜂窝通道收发短信。支持未读筛选、全文定位、多字符集彩信、多轮 USSD、黄页与拦截，可按规则转发到 12 种渠道：Telegram、飞书、QQ、企业微信智能机器人、钉钉、Discord、Slack、Webhook、Bark、邮件、PushPlus 和浏览器推送。 |
 | **[短信翻译](https://docs.nsim.cc/guides/sms/translate-sms/)** | 可翻译或重译单条短信，也可自动翻译新收短信。推送可选原文、中文、英文或双文对照，失败或超时回退原文。**翻译会把正文交给配置的 AI 服务，可能产生费用。** 即使关闭收信自动翻译，选择译文推送仍可能外发正文。 |
 | **VoWiFi / VoLTE 与通话** | 主机侧 IMS（VoWiFi 隧道与 QMAP VoLTE）、XCAP/Ut 补充业务、浏览器 WebRTC 通话、USB 声卡和 SIP 网关。按卡显示注册状态及不可拨原因。可选录音、实时 AI 转写与字幕翻译。录音和信箱留言不会同时播放，网关按当前协商结果处理保持、恢复与按键。 |
 | **eSIM 与自动化** | 支持扫码或激活码下载、SM-DS 发现、切换、重命名、删除和通知管理，另有 STK 与 SIM OTA。切换结果未明时先核对在用 Profile。支持 Cron、固定间隔、收信或设备事件触发，同周期重试可保留已受理步骤的进度，未能切回原卡时告警。 |
@@ -108,13 +108,13 @@
 
 ## 快速开始
 
-> 以下命令仅用于新装。已有安装请按[升级步骤](#从-v003-升级)操作，避免覆盖配置。Linux 主机请先停用 `ModemManager` 或将目标模组排除，避免争用串口和控制口。可用 `./nsim probe` 检查设备与驱动。
+> 以下命令仅用于新装。已有安装请按[升级步骤](#从-v004-升级)操作，避免覆盖配置。Linux 主机请先停用 `ModemManager` 或将目标模组排除，避免争用串口和控制口。可用 `./nsim probe` 检查设备与驱动。
 
 ### 方式一：Docker Compose（Linux 推荐）
 
 将 [`docker-compose.yml`](deploy/docker/docker-compose.yml) 与 [`config.example.yaml`](config/config.example.yaml) 放入空目录。请把整个 `/app/data` 持久化到本地磁盘，保留 `data/secrets/master.key`。只挂载数据库文件会遗漏主密钥，数据目录不支持 NFS / SMB。
 
-Compose 默认使用 `ghcr.io/nsim-project/nsim:latest`。要固定版本，先在 Compose 目录的 `.env` 中设置 `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.4`。镜像标签不带 `v`，请等相应平台的镜像构建完成后再启动。
+Compose 默认使用 `ghcr.io/nsim-project/nsim:latest`。要固定版本，先在 Compose 目录的 `.env` 中设置 `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.5`。镜像标签不带 `v`，请等相应平台的镜像构建完成后再启动。
 
 ```bash
 mkdir -p config data logs
@@ -136,7 +136,7 @@ sha256sum -c --ignore-missing SHA256SUMS
 ```bash
 sudo install -d -m 0755 /opt/nsim
 sudo install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
-sudo install -m 0755 nsim_v0.0.4_linux_amd64 /opt/nsim/nsim
+sudo install -m 0755 nsim_v0.0.5_linux_amd64 /opt/nsim/nsim
 sudo install -m 0600 config.example.yaml /opt/nsim/config/config.yaml
 sudo install -m 0644 nsim.service /etc/systemd/system/nsim.service
 sudo systemctl daemon-reload && sudo systemctl enable --now nsim
@@ -145,7 +145,7 @@ curl -fsS http://127.0.0.1:6746/ready
 
 ### 方式三：Windows 桌面托盘 / Windows 服务
 
-从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载对应架构的 `nsim_v0.0.4_windows_<arch>.exe`（支持 `amd64` / `arm64` / `386`，纯 Go 静态单文件，无黑框）与 `SHA256SUMS` 并核验 SHA-256。推荐放到用户私有目录 **`%LOCALAPPDATA%\nSIM\nsim.exe`** 后直接双击运行：
+从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载对应架构的 `nsim_v0.0.5_windows_<arch>.exe`（支持 `amd64` / `arm64` / `386`，纯 Go 静态单文件，无黑框）与 `SHA256SUMS` 并核验 SHA-256。推荐放到用户私有目录 **`%LOCALAPPDATA%\nSIM\nsim.exe`** 后直接双击运行：
 
 - 程序常驻右下角系统托盘并自动打开 `http://127.0.0.1:6746` 完成首次引导；
 - 右键托盘菜单支持打开控制台、开机自启、自动更新开关、检查更新、打开数据/日志目录与退出；
@@ -153,14 +153,15 @@ curl -fsS http://127.0.0.1:6746/ready
 
 启动后等待 `/ready` 正文中的 `status` 为 `ok`，再打开 `http://<主机>:6746` 完成首次引导。浏览器通话、推送和扫码请参考 [HTTPS 反向代理指南](https://docs.nsim.cc/guides/deploy/https-reverse-proxy/)。
 
-## 从 v0.0.3 升级
+## 从 v0.0.4 升级
 
-**已升至 v0.0.3 的受管 Linux 二进制（`systemd`/`procd`）与 Windows 安装支持直接应用内一键/自动更新至 v0.0.4**（自动保留 7 天回退点）。仍在 v0.0.2 / v0.0.1 的实例仍需手动替换一次程序或镜像。
+**已升至 v0.0.4 或 v0.0.3 的受管 Linux 二进制（`systemd`/`procd`）与 Windows 安装支持直接应用内一键/自动更新至 v0.0.5**（健康提交后最多保留 7 天内置回退点，下一次更新开始时可能提前替换）。仍在 v0.0.2 / v0.0.1 的实例仍需手动替换一次程序或镜像。**手动替换二进制或更换容器镜像不生成内置回退点。**
 
-1. 记录旧程序或镜像版本，导出[加密备份](https://docs.nsim.cc/guides/deploy/backup-restore/)，检查磁盘空间。等通话、收发和切卡结束再操作。
-2. v0.0.3 受管实例可直接在「设置 › 关于 › 软件更新」检查并安装（或等待空闲自动安装）；手动替换二进制请用同版 `SHA256SUMS` 核验，Docker 请固定镜像为 `ghcr.io/nsim-project/nsim:0.0.4` 并执行 `docker compose pull && docker compose up -d`。已有 `config.yaml` 中配置的端口保持不变，仅新装默认使用端口 **`6746`**。
-3. **`v0.0.3 → v0.0.4` 首次启动自动迁移数据库结构 `78 → 83`**（从 v0.0.1 直接升级为 `75 → 83`），旧版无法直接打开新库，降级需恢复升级前备份。
-4. 启动时 `/ready` 可能返回 503，交接期可能返回 200 与 `maintenance`。等 `status=ok` 再核对版本、主密钥与在位设备。
+1. 记录旧程序或镜像版本，在运行状态下导出[加密备份](https://docs.nsim.cc/guides/deploy/backup-restore/)并检查磁盘空间。等通话、收发、代理与切卡结束再操作；如需离线副本，须先停止服务再完整复制 `config` 与整个 `data` 目录（含 `data/secrets/master.key`），切勿在进程运行时直接复制 SQLite 文件。
+2. v0.0.4 / v0.0.3 受管实例可直接在「设置 › 关于 › 软件更新」检查并安装（或按策略等待空闲自动安装）；手动替换二进制请先用同版 `SHA256SUMS` 核验 `nsim_v0.0.5_*` 再替换实际程序路径（Windows 须先退出托盘或停服），Docker 请固定镜像为 `ghcr.io/nsim-project/nsim:0.0.5` 并执行 `docker compose pull && docker compose up -d`。已有 `config.yaml` 与 `EULA.md` 保持兼容（示例配置仅新增默认关闭且 Linux 忽略的 `windows_guard.experimental_disable_default_routes`；从 v0.0.3 及更早版本升级且未显式指定端口时默认端口由 `7575` 变为 **`6746`**）。存量开启群聊命令的 Telegram / 飞书 / QQ 渠道须补填管理员 ID / OpenID 后方可在群内执行命令。
+3. **数据库迁移与回退数据风险**：数据格式代保持 **`1`**。**`v0.0.4 → v0.0.5` 自动迁移数据库结构 `83 → 84`**（仅新增 `bot_message_bindings` 表及索引；从 v0.0.3 / v0.0.2 直升为 `78 → 84`，从 v0.0.1 直升为 `75 → 84`）。v0.0.4 及更早版本无法直接打开迁移后的数据库，降级须同时恢复旧程序或镜像与升级前快照，且升级后新增的短信、通话记录不会自动合回在线数据库。
+4. **Windows 漫游防护与原生 VoLTE 行为**：Windows 受管 WWAN 现默认拦截漫游数据，须按本次运行与当前卡显式二次确认放行（退出或重启 nSIM、换卡、切 eSIM、拔卡、关闭移动数据或开启飞行模式后立即失效；仅保存 VoWiFi 偏好不保证撤销已激活的漫游授权，要立即停用请显式撤销或关闭移动数据）。Windows 不再自动关闭模组原生 IMS / VoLTE，但不会自动恢复曾被旧版关闭的模组。防护仅在 nSIM 运行期间对唯一绑定 WWAN 生效、不能承诺绝对零漫游资费，且与 `windows_guard.experimental_disable_default_routes` 均尚未在 Windows 真机实测。
+5. 启动时 `/ready` 可能返回 503，交接期可能返回 200 与 `maintenance`。等 `status=ok` 再核对版本（`v0.0.5`）、主密钥、通知渠道管理员名单与在位设备。
 
 详见[升级与回退](https://docs.nsim.cc/guides/deploy/upgrade/)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
 
@@ -173,8 +174,8 @@ curl -fsS http://127.0.0.1:6746/ready
 | 分级 | 平台与架构产物 | 容器镜像（`ghcr.io/nsim-project/nsim`） | 说明 |
 | --- | --- | --- | --- |
 | **Tier-1（主力推荐）** | Linux `amd64`、`arm64` | 支持 | 推荐用于生产部署 |
-| **Tier-1（Windows 桌面 / 服务）** | Windows `amd64`、`arm64`、`386` | 无镜像 | 纯 Go 无黑框静态单文件（跳过 UPX），内置系统托盘与 SCM 服务支持；`386` 不含飞书通知；主机侧 VoLTE 仅限 Linux |
-| **Tier-2（实验支持）** | Linux `armv7`、`armv6`、`386`、`riscv64`、`ppc64le` | 支持 | 跨平台编译与基础启动验证通过；32 位不含飞书通知；`ppc64le` 不含 ALSA 原生声卡 |
+| **Tier-1（Windows 桌面 / 服务）** | Windows `amd64`、`arm64`、`386` | 无镜像 | 纯 Go 无黑框静态单文件（跳过 UPX），内置系统托盘与 SCM 服务支持；`386` 属 Tier-2 实验支持且禁用飞书渠道；主机侧 VoLTE 仅限 Linux（Windows 保留模组原生 IMS / VoLTE） |
+| **Tier-2（实验支持）** | Linux `armv7`、`armv6`、`386`、`riscv64`、`ppc64le` | 支持 | 跨平台编译与基础启动验证通过；32 位禁用飞书渠道；纯 Go Linux UAPI 按架构编码 ioctl，已修正 `ppc64le` ABI，ALSA 原生声卡通话待真机验证 |
 | **Tier-2（仅裸机）** | Linux `loong64` | 无镜像 | 未经 UPX 压缩的静态二进制（钉住的 Alpine 基础镜像不含 `loong64`） |
 
 ---

@@ -18,7 +18,7 @@ fetch_source() {
     tar -xzf "$runtime_build/$source_name.tar.gz" --strip-components=1 -C "$runtime_build/$source_name"
 }
 
-fetch_source PCSC 5a96d5b1c6a3658c581a793d01f6a00e1a44e360 695b89018f9666d90914ab37b3e50745e446da4df2ae995171edbfba0d1a92f9
+fetch_source PCSC ef322f6dd1483e4596fc8fc994a06ade55e7fb8b bb77c38c0ce6d3651b64c246f8d05d6cc4018212504cd2eeccd5da1506876f5d
 fetch_source CCID c37cf6cb42279ce9648ff7314180c866d68f9e0d 7262e3a36d9c559f1cae09e47f804fca96659d7d665ff6378661033fcc0368da
 
 export CFLAGS="-Os -ffile-prefix-map=$runtime_build=."
@@ -49,8 +49,8 @@ cp "$runtime_build/CCID/src/towitoko/COPYING" "$runtime_output/licenses/towitoko
 cp "$runtime_scripts/licenses/musl.txt" "$runtime_output/licenses/musl.txt"
 cp "$runtime_scripts/licenses/libusb.txt" "$runtime_output/licenses/libusb.txt"
 cat > "$runtime_output/VERSIONS" <<'EOF'
-pcsc-lite 2.4.1
-https://github.com/LudovicRousseau/PCSC/tree/5a96d5b1c6a3658c581a793d01f6a00e1a44e360
+pcsc-lite 2.5.5
+https://github.com/LudovicRousseau/PCSC/tree/ef322f6dd1483e4596fc8fc994a06ade55e7fb8b
 libccid 1.8.4
 https://github.com/LudovicRousseau/CCID/tree/c37cf6cb42279ce9648ff7314180c866d68f9e0d
 EOF
@@ -59,13 +59,28 @@ mkdir -p "$runtime_output/sources"
 cp "$runtime_build/PCSC.tar.gz" "$runtime_output/sources/pcsc-lite.tar.gz"
 cp "$runtime_build/CCID.tar.gz" "$runtime_output/sources/ccid.tar.gz"
 cp "$runtime_scripts/guard.c" "$runtime_output/sources/guard.c"
-apk info -e -v musl libusb >> "$runtime_output/VERSIONS"
-
-# LGPLv2.1 §6 对应源码归档与书面源码提供声明：
-# libusb 以共享库 libusb-1.0.so.0 随运行时分发（LGPLv2.1+），此处记录当前容器实际安装的精确版本、
-# 上游对应源码地址、Alpine 构建配方地址，并附上三年期书面对应源码提供声明（与 pcsc-lite / ccid
-# 源码归档并存，消除 LGPL 对应源码合规缺口）。
-libusb_pkg="$(apk info -e -v libusb | head -n 1)"
+# libusb 来自独立构建层，最终镜像的 apk 数据库无法还原它的版本和发行版补丁。
+builder_release=$(cat /etc/alpine-release)
+builder_image='alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a'
+libusb_info=$(awk '
+/^P:/ { pkg=substr($0,3); ver=arch=origin=commit="" }
+/^V:/ { ver=substr($0,3) }
+/^A:/ { arch=substr($0,3) }
+/^o:/ { origin=substr($0,3) }
+/^c:/ { commit=substr($0,3) }
+function save() {
+    if (pkg == "libusb" && ver != "" && arch != "") {
+        print "libusb-" ver, arch, "origin=" origin, "aports=" commit
+        found=1
+    }
+    pkg=""
+}
+/^$/ { save() }
+END { save(); if (!found) exit 1 }
+' /lib/apk/db/installed)
+printf 'Builder: %s (Alpine %s)\n%s\n' "$builder_image" "$builder_release" "$libusb_info" >> "$runtime_output/VERSIONS"
+apk info -e -v musl >> "$runtime_output/VERSIONS"
+libusb_pkg="${libusb_info%% *}"
 libusb_ver="${libusb_pkg#libusb-}"
 libusb_ver="${libusb_ver%-r*}"
 cat > "$runtime_output/licenses/SOURCE_OFFER.txt" <<EOF
@@ -74,23 +89,27 @@ nSIM Bundled PC/SC Runtime — Open Source Corresponding Source & Written Offer
 
 This runtime directory includes the following copyleft / open-source components:
 
-1. pcsc-lite 2.4.1 (BSD-3-Clause)
+1. pcsc-lite 2.5.5 (BSD-3-Clause)
    Corresponding source archived in: sources/pcsc-lite.tar.gz
-   Upstream: https://github.com/LudovicRousseau/PCSC/tree/5a96d5b1c6a3658c581a793d01f6a00e1a44e360
+   Upstream: https://github.com/LudovicRousseau/PCSC/tree/ef322f6dd1483e4596fc8fc994a06ade55e7fb8b
 
 2. libccid 1.8.4 (LGPLv2.1+)
    Corresponding source archived in: sources/ccid.tar.gz
    Upstream: https://github.com/LudovicRousseau/CCID/tree/c37cf6cb42279ce9648ff7314180c866d68f9e0d
 
 3. libusb (${libusb_pkg}, LGPLv2.1+)
-   Bundled unmodified as shared library: lib/libusb-1.0.so.0 (replaceable per LGPLv2.1 §6)
+   Bundled unmodified as shared library: lib/libusb-1.0.so.0 (replaceable per LGPLv2.1 §6(b))
+   Builder: ${builder_image} (Alpine ${builder_release})
+   Package: ${libusb_info}
    Upstream corresponding source: https://github.com/libusb/libusb/releases/tag/v${libusb_ver}
    Alpine Linux 3.24 package recipe: https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable/main/libusb
 
-Written Offer for Corresponding Source (LGPLv2.1 §6(b)):
+LGPLv2.1 §4 covers library distribution and corresponding source.
+Written Offer for Corresponding Source (LGPLv2.1 §6(c)):
 For a period of at least three (3) years from the date of distribution of this
-runtime, nSIM will provide a complete machine-readable copy of the corresponding
-source code for libusb (${libusb_pkg}) and libccid (1.8.4) upon request via the
-official nSIM release repository or distribution channel, at no more than the
+runtime, nSIM will provide any third party a complete machine-readable copy of the corresponding
+source code for libusb (${libusb_pkg}) and libccid (1.8.4), including distribution
+patches, APKBUILD, build scripts and applicable LGPLv2.1 §6(a) materials,
+upon request via https://github.com/nsim-project/nsim-release/issues at no more than the
 cost of physically performing source distribution.
 EOF

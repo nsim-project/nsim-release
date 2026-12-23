@@ -50,7 +50,7 @@
 
 > **Binary distribution repository** for official builds, container packaging, deployment templates and issue tracking. nSIM is proprietary. After each release, GitHub Actions verifies the binaries against `SHA256SUMS` before building and publishing the GHCR images.
 
-**v0.0.4** adds unread call records with one-click Mark All Read and structured missed/rejected call classification, receiving-card operator icons and compact local numbers in SMS threads, per-SIM VoWiFi registration continuity monitoring, switches the default port for new installs to `6746`, and hardens the IMS stack (`imsue v0.4.28`) alongside QMI/MBIM/Windows WWAN bearers. Read [Upgrading from v0.0.3](#upgrading-from-v003) and the [release notes](https://docs.nsim.cc/en/reference/release-notes/) before upgrading.
+**v0.0.5** adds four pure-Go outbound bot channels (WeCom AI Bot, DingTalk, Discord, Slack) for 12-channel rich interactive notifications, adds Windows roaming cellular data guard while preserving native modem IMS/VoLTE (not yet verified on physical Windows hardware), tightens VoWiFi auto-recovery stability windows, upgrades the IMS stack (`imsue v0.5.1`) and bundled `pcsc-lite` (`2.5.5`), reduces binary sizes, and updates OpenAPI to `5.2.0`. Read [Upgrading from v0.0.4](#upgrading-from-v004) and the [release notes](https://docs.nsim.cc/en/reference/release-notes/) before upgrading.
 
 <details>
 <summary><strong>Screenshots — Desktop, Mobile & Dark Mode</strong></summary>
@@ -97,7 +97,7 @@
 | **Modems & SIM readers** | Manage USB and PCIe MHI hot-plug for Qualcomm 4G/5G modems (Quectel EC20/EC25/EG25/EM20/RM5xx and others) over AT, QMI or MBIM. Use native USB CCID or exclusive PC/SC access, staged recovery and `./nsim probe`, a read-only hardware probe with redacted output. |
 | **[Terminal identity](https://docs.nsim.cc/guides/devices/terminal-identity/)** | Choose from 34 Apple, Samsung and Google profiles. The default is iPhone 18 Pro Max. Each modem or reader can override the profile or use your own Luhn-valid 15-digit fallback IMEI. SIP User-Agent selection follows the brand. Existing sessions pick up changes on reconnect. See [hardware support](https://docs.nsim.cc/reference/supported-modems/) for tested devices. |
 | **Per-SIM proxies** | Pin inbound SOCKS5 and HTTP proxies to a modem interface with `SO_BINDTODEVICE`. DNS queries use the same interface. Set billing-cycle quotas and alerts. Configure VoWiFi egress separately. Rotate IPs manually or on a schedule. Active traffic can delay automatic redial. Rotation succeeds only after the public address changes within the same IP family. |
-| **SMS, MMS & notifications** | Route SMS over VoWiFi, host-side VoLTE or cellular service as available. Filter unread threads, search message text, use MMS with multiple character sets, multi-step USSD, caller ID and spam blocking. Forward by rule to Telegram, Bark, Feishu, email, PushPlus, QQ, webhooks or Web Push. |
+| **SMS, MMS & notifications** | Route SMS over VoWiFi, host-side VoLTE or cellular service as available. Filter unread threads, search message text, use MMS with multiple character sets, multi-step USSD, caller ID and spam blocking. Forward by rule across 12 channels: Telegram, Feishu, QQ, WeCom AI Bot, DingTalk, Discord, Slack, webhooks, Bark, email, PushPlus and Web Push. |
 | **[SMS translation](https://docs.nsim.cc/guides/sms/translate-sms/)** | Translate or retranslate one message, or translate new incoming SMS automatically. Notifications can carry the original, Chinese, English or both original and translation. Failures and timeouts fall back to the original. **Translation sends message text to the configured AI service and may incur charges.** Translated notifications can trigger this even when automatic inbox translation is off. |
 | **VoWiFi, VoLTE & calling** | Host-side IMS (VoWiFi tunnels and QMAP VoLTE), XCAP/Ut supplementary services, WebRTC browser calls, USB audio and a SIP gateway. Check registration and dialing restrictions per SIM. Optional recording, live AI transcription and caption translation. Recordings and voicemail play one at a time. Hold, resume and keypad tones follow the current SIP negotiation. |
 | **eSIM & automation** | Download via QR or activation code, discover profiles via SM-DS, switch, rename, delete and manage notifications. STK and SIM OTA are also supported. Check the active profile if a switch is inconclusive. Trigger tasks by cron, interval, incoming SMS or device events. Retries within the same cycle preserve progress. An alert warns you if the original profile could not be restored. |
@@ -108,13 +108,13 @@
 
 ## Quick Start
 
-> These commands are for a fresh installation. To keep your existing configuration, follow the [upgrade steps](#upgrading-from-v003). Disable `ModemManager` or exclude your modem on Linux to prevent port conflicts. Run `./nsim probe` to check the Linux host's drivers and devices.
+> These commands are for a fresh installation. To keep your existing configuration, follow the [upgrade steps](#upgrading-from-v004). Disable `ModemManager` or exclude your modem on Linux to prevent port conflicts. Run `./nsim probe` to check the Linux host's drivers and devices.
 
 ### Option 1: Docker Compose (Recommended on Linux)
 
 Place [`docker-compose.yml`](deploy/docker/docker-compose.yml) and [`config.example.yaml`](config/config.example.yaml) in an empty directory. Persist the **entire `/app/data` directory** on local storage. Mounting only the database leaves out `data/secrets/master.key`, which decrypts stored credentials. NFS and SMB are unsupported.
 
-Compose defaults to `ghcr.io/nsim-project/nsim:latest`. To pin a version, set `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.4` in the Compose directory's `.env` file before starting. Image tags omit the `v`. Wait for the image build for your platform to finish.
+Compose defaults to `ghcr.io/nsim-project/nsim:latest`. To pin a version, set `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.5` in the Compose directory's `.env` file before starting. Image tags omit the `v`. Wait for the image build for your platform to finish.
 
 ```bash
 mkdir -p config data logs
@@ -136,7 +136,7 @@ Check that the line for **your binary** says `OK` before installing. This exampl
 ```bash
 sudo install -d -m 0755 /opt/nsim
 sudo install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
-sudo install -m 0755 nsim_v0.0.4_linux_amd64 /opt/nsim/nsim
+sudo install -m 0755 nsim_v0.0.5_linux_amd64 /opt/nsim/nsim
 sudo install -m 0600 config.example.yaml /opt/nsim/config/config.yaml
 sudo install -m 0644 nsim.service /etc/systemd/system/nsim.service
 sudo systemctl daemon-reload && sudo systemctl enable --now nsim
@@ -145,7 +145,7 @@ curl -fsS http://127.0.0.1:6746/ready
 
 ### Option 3: Windows Desktop Tray / Windows Service
 
-Download `nsim_v0.0.4_windows_<arch>.exe` (`amd64`, `arm64`, or `386`; pure Go single binary with no console window) and `SHA256SUMS` from [GitHub Releases](https://github.com/nsim-project/nsim-release/releases), and verify the SHA-256 hash. Place it in the user-private folder **`%LOCALAPPDATA%\nSIM\nsim.exe`** and double-click to start:
+Download `nsim_v0.0.5_windows_<arch>.exe` (`amd64`, `arm64`, or `386`; pure Go single binary with no console window) and `SHA256SUMS` from [GitHub Releases](https://github.com/nsim-project/nsim-release/releases), and verify the SHA-256 hash. Place it in the user-private folder **`%LOCALAPPDATA%\nSIM\nsim.exe`** and double-click to start:
 
 - Runs in the Windows system tray and automatically opens `http://127.0.0.1:6746` for initial setup.
 - Right-click the tray icon to open the Web UI, toggle start-on-login or automatic updates, check for updates, open data/log folders, or exit.
@@ -153,14 +153,15 @@ Download `nsim_v0.0.4_windows_<arch>.exe` (`amd64`, `arm64`, or `386`; pure Go s
 
 Wait until `/ready` reports `status=ok`, then open `http://<host>:6746` to complete setup. See the [HTTPS reverse proxy guide](https://docs.nsim.cc/en/guides/deploy/https-reverse-proxy/) for browser calling, Web Push and QR scanning.
 
-## Upgrading from v0.0.3
+## Upgrading from v0.0.4
 
-**Managed Linux binary (`systemd`/`procd`) and Windows installations on v0.0.3 support verified in-app updates directly to v0.0.4** (with a 7-day automatic rollback point). Installations still on v0.0.2 or v0.0.1 must upgrade manually once.
+**Managed Linux binary (`systemd`/`procd`) and Windows installations on v0.0.4 or v0.0.3 support verified in-app updates directly to v0.0.5** (retaining a built-in rollback point for at most 7 days after healthy commit; the next update may replace it earlier). Installations still on v0.0.2 or v0.0.1 must upgrade manually once. **Manual binary or container image upgrades do not create a built-in rollback point.**
 
-1. Record the current binary or image version, export an [encrypted backup](https://docs.nsim.cc/en/guides/deploy/backup-restore/) and check free disk space. Wait for active calls, messaging and SIM switches to finish.
-2. On v0.0.3 supervised hosts, check and install from **Settings → About → Software Update** (or wait for idle auto-install). For manual binary or Docker upgrades, verify the binary against `SHA256SUMS` before replacing it, or pin `ghcr.io/nsim-project/nsim:0.0.4` and run `docker compose pull && docker compose up -d`. Existing `config.yaml` port settings remain unchanged; new installs default to port **`6746`**.
-3. **`v0.0.3 → v0.0.4` automatically migrates database schema `78 → 83`** (`75 → 83` from v0.0.1). Downgrading to an older binary requires restoring a pre-upgrade backup.
-4. `/ready` may return 503 during startup and 200 with `maintenance` during handoff. Wait for `status=ok`, then verify version, master key and active devices.
+1. Record the current binary or image version, export an [encrypted backup](https://docs.nsim.cc/en/guides/deploy/backup-restore/) while running, and check free disk space. Wait for active calls, messaging, proxy transfers and SIM switches to finish; for an offline copy, stop the service first before copying `config` and all of `data` (including `data/secrets/master.key`)—do not copy SQLite files while nSIM is running.
+2. On v0.0.4 / v0.0.3 supervised hosts, check and install from **Settings → About → Software Update** (or wait for idle auto-install if enabled). For manual binary or Docker upgrades, verify `nsim_v0.0.5_*` against `SHA256SUMS` before replacing your actual executable (exit the Windows tray app or stop the service first), or pin `ghcr.io/nsim-project/nsim:0.0.5` and run `docker compose pull && docker compose up -d`. Existing `config.yaml` and `EULA.md` remain compatible (only the optional Windows-only `windows_guard.experimental_disable_default_routes`, default `false` and ignored on Linux, is added to `config.example.yaml`; upgrading from v0.0.3 or earlier without an explicit port switches the default port from `7575` to **`6746`**). Existing Telegram, Feishu or QQ group-chat bots with commands enabled must configure admin IDs/OpenIDs for group commands.
+3. **Database migration and rollback data risk.** Data format generation remains **`1`**. **`v0.0.4 → v0.0.5` migrates database schema `83 → 84`** (adding only `bot_message_bindings` and indexes; `78 → 84` from v0.0.3/v0.0.2, `75 → 84` from v0.0.1). v0.0.4 and earlier cannot open the migrated database: downgrading requires restoring both the previous binary/image and a pre-upgrade DB snapshot, and post-upgrade SMS/call records are not automatically merged back into the active database.
+4. **Windows roaming guard and native VoLTE behavior.** Managed Windows WWAN blocks roaming cellular data by default until explicitly confirmed per run/SIM (cleared on exit, restart, SIM/eSIM change, turning off mobile data or enabling airplane mode; saving VoWiFi preference alone does not guarantee revoking active roaming consent—revoke explicitly or turn off mobile data). Windows stops automatically disabling modem native IMS/VoLTE without auto-restoring modems written by older builds. Protection runs only while nSIM is active on uniquely bound WWAN adapters, cannot guarantee zero roaming charges, and (along with `windows_guard.experimental_disable_default_routes`) is not yet verified on physical Windows hardware.
+5. `/ready` may return 503 during startup and 200 with `maintenance` during handoff. Wait for `status=ok`, then verify version (`v0.0.5`), master key, notification channel admin lists and active devices.
 
 See the [upgrade and rollback guide](https://docs.nsim.cc/en/guides/deploy/upgrade/) and [release notes](https://docs.nsim.cc/en/reference/release-notes/).
 
@@ -173,8 +174,8 @@ Pre-built static binaries cover eight Linux architectures and three Windows arch
 | Tier | Platform & Architectures | Container Image (`ghcr.io/nsim-project/nsim`) | Notes |
 | --- | --- | --- | --- |
 | **Tier-1 (Primary)** | Linux `amd64`, `arm64` | Supported | Primary production targets |
-| **Tier-1 (Windows Desktop / Service)** | Windows `amd64`, `arm64`, `386` | Not built | Pure Go no-console static binary (UPX skipped) with native system tray and SCM service support; `386` omits Feishu SDK; host-side VoLTE is Linux-only |
-| **Tier-2 (Experimental)** | Linux `armv7`, `armv6`, `386`, `riscv64`, `ppc64le` | Supported | Cross-compiled & smoke-tested; 32-bit omits Feishu SDK; `ppc64le` omits ALSA native audio |
+| **Tier-1 (Windows Desktop / Service)** | Windows `amd64`, `arm64`, `386` | Not built | Pure Go no-console static binary (UPX skipped) with native system tray and SCM service support; `386` is Tier-2 experimental and disables Feishu; host-side VoLTE is Linux-only (Windows preserves native modem IMS/VoLTE) |
+| **Tier-2 (Experimental)** | Linux `armv7`, `armv6`, `386`, `riscv64`, `ppc64le` | Supported | Cross-compiled & smoke-tested; 32-bit disables Feishu; the pure Go Linux UAPI implementation uses architecture-specific ioctl codes and fixes the `ppc64le` ABI. Native ALSA calls await hardware verification |
 | **Tier-2 (Binary Only)** | Linux `loong64` | Not built | Uncompressed static binary only (pinned Alpine base lacks `loong64`) |
 
 ---

@@ -27,34 +27,17 @@ LABEL org.opencontainers.image.title="nSIM" \
       org.opencontainers.image.source="https://github.com/nsim-project/nsim-release"
 WORKDIR /app
 # libqmi 提供 /usr/libexec/qmi-proxy；缺了 QMI 控制口无法多路复用（auto 下回退直连、eSIM 走 QMI 退化），见 Dockerfile。
-# 同时记录镜像内 GPLv2 / LGPLv2.1+ 运行时组件（busybox、libqmi、libusb）的精确包版本并生成
-# /app/CONTAINER_SOURCE_OFFER.txt，满足 GPLv2 §3(b) / LGPLv2.1 §6(b) 对应源码书面提供义务。
-RUN apk add --no-cache ca-certificates tzdata libqmi && \
-    { \
-      echo "nSIM Container Image — GPLv2 / LGPLv2.1+ Corresponding Source Notice & Written Offer"; \
-      echo "===================================================================================="; \
-      echo ""; \
-      echo "Base image: alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a"; \
-      echo "Alpine 3.24 aports recipes: https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable"; \
-      echo ""; \
-      echo "Installed GPL/LGPL runtime packages in this image:"; \
-      apk info -e -v busybox libqmi libqmi-libs libmbim libmbim-libs glib 2>/dev/null || true; \
-      echo ""; \
-      echo "Bundled PC/SC runtime (pcsc-lite, libccid, libusb):"; \
-      echo "  See /opt/nsim/pcsc/VERSIONS, /opt/nsim/pcsc/sources/, and /opt/nsim/pcsc/licenses/SOURCE_OFFER.txt"; \
-      echo ""; \
-      echo "Written Offer (GPLv2 §3(b) / LGPLv2.1 §6(b)):"; \
-      echo "For at least three (3) years from the date of distribution of this container image,"; \
-      echo "nSIM will provide a complete machine-readable copy of the corresponding source code"; \
-      echo "for the GPL/LGPL components distributed in this image upon request via the official"; \
-      echo "nSIM release repository (https://github.com/nsim-project/nsim-release) at no more than the"; \
-      echo "cost of physically performing source distribution."; \
-    } > /app/CONTAINER_SOURCE_OFFER.txt
+RUN apk add --no-cache ca-certificates tzdata libqmi
 # bin/<TARGETPLATFORM>/nsim 由脚本按 linux/amd64、linux/arm/v7 … 摆好。
 COPY bin/${TARGETPLATFORM}/nsim /app/nsim
 # 许可文件与二进制同目录（2026-11-24）：LICENSE 指向 EULA.md（二进制许可条款）；THIRD_PARTY_NOTICES.txt
 # 汇总全部随包第三方开源组件的版权与许可全文，镜像用户要看得到。三份都取自发布目录，与下载包里的逐字节相同。
 COPY legal/LICENSE legal/EULA.md legal/THIRD_PARTY_NOTICES.txt /app/
+# 以最后一次 apk 安装后的数据库为准，三种构建共用清单格式。
+COPY legal/GPL-2.0.txt legal/LGPL-2.1.txt /app/
+COPY legal/gen-container-source-offer.sh /tmp/gen-container-source-offer.sh
+RUN sh /tmp/gen-container-source-offer.sh alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a > /app/CONTAINER_SOURCE_OFFER.txt && \
+    rm /tmp/gen-container-source-offer.sh
 COPY --from=pcsc-runtime-builder /out/ /opt/nsim/pcsc/
 RUN mkdir -p config data logs
 EXPOSE 6746

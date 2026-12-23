@@ -50,7 +50,7 @@
 
 > **二进制发行仓库**提供官方预编译程序、多架构容器打包文件、配置模板和问题跟踪。nSIM 为闭源软件。Release 发布后，GitHub Actions 校验发行二进制的 `SHA256SUMS`，再构建并推送 GHCR 镜像。
 
-**v0.0.5** 新增 4 个纯 Go 长连接交互机器人渠道（企业微信智能机器人、钉钉、Discord、Slack）构成 12 渠道富交互通知，新增 Windows 漫游数据默认防护并保留模组原生 IMS / VoLTE（尚未在 Windows 真机实测），按实际连续注册时长重构 VoWiFi 自动恢复稳定期，升级 IMS 协议栈（`imsue v0.5.1`）与容器内置 `pcsc-lite`（`2.5.5`），显著缩减安装包体积并将 OpenAPI 升至 `5.2.0`。已有安装请先看[从 v0.0.4 升级](#从-v004-升级)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
+**v0.0.6** 新增 4G/5G 驻网、移动数据与 VoLTE 多轨连接连续性监控及软件更新/回滚停机归因，全面加固 GSMA TS.43 ODSA（运营商配置按需核验、换卡隔离、仅限 ODSA 的 Apple/iOS → `galaxys24ultra` Android 自动回退、`terminal_id` 令牌隔离与改机型即清/单次 EAP-AKA 回退、`text/vnd.wap.connectivity-xml` 与 OMA JSON 解码及脱敏诊断日志），补齐全局改机型 SIM 画像缓存清理与活跃会话重连提示，修复 Windows WASAPI USB 声卡探测与复合父节点关联（`PKEY_Device_InstanceId`，已在 Windows 11 ARM64 搭配移远 EC25 `MI_05` 实机验证），升级 IMS 协议栈至 `imsue v0.5.2`，取消历史去注册率对自动安装的阻断锁并优化高频发版选版、旧暂存清理与草稿原子发布。已有安装请先看[从 v0.0.5 升级](#从-v005-升级)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
 
 <details>
 <summary><strong>更多界面截图（桌面端 / 手机端 / 深色模式）</strong></summary>
@@ -108,13 +108,13 @@
 
 ## 快速开始
 
-> 以下命令仅用于新装。已有安装请按[升级步骤](#从-v004-升级)操作，避免覆盖配置。Linux 主机请先停用 `ModemManager` 或将目标模组排除，避免争用串口和控制口。可用 `./nsim probe` 检查设备与驱动。
+> 以下命令仅用于新装。已有安装请按[升级步骤](#从-v005-升级)操作，避免覆盖配置。Linux 主机请先停用 `ModemManager` 或将目标模组排除，避免争用串口和控制口。可用 `./nsim probe` 检查设备与驱动。
 
 ### 方式一：Docker Compose（Linux 推荐）
 
 将 [`docker-compose.yml`](deploy/docker/docker-compose.yml) 与 [`config.example.yaml`](config/config.example.yaml) 放入空目录。请把整个 `/app/data` 持久化到本地磁盘，保留 `data/secrets/master.key`。只挂载数据库文件会遗漏主密钥，数据目录不支持 NFS / SMB。
 
-Compose 默认使用 `ghcr.io/nsim-project/nsim:latest`。要固定版本，先在 Compose 目录的 `.env` 中设置 `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.5`。镜像标签不带 `v`，请等相应平台的镜像构建完成后再启动。
+Compose 默认使用 `ghcr.io/nsim-project/nsim:latest`。要固定版本，先在 Compose 目录的 `.env` 中设置 `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.6`。镜像标签不带 `v`，请等相应平台的镜像构建完成后再启动。
 
 ```bash
 mkdir -p config data logs
@@ -136,7 +136,7 @@ sha256sum -c --ignore-missing SHA256SUMS
 ```bash
 sudo install -d -m 0755 /opt/nsim
 sudo install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
-sudo install -m 0755 nsim_v0.0.5_linux_amd64 /opt/nsim/nsim
+sudo install -m 0755 nsim_v0.0.6_linux_amd64 /opt/nsim/nsim
 sudo install -m 0600 config.example.yaml /opt/nsim/config/config.yaml
 sudo install -m 0644 nsim.service /etc/systemd/system/nsim.service
 sudo systemctl daemon-reload && sudo systemctl enable --now nsim
@@ -145,7 +145,7 @@ curl -fsS http://127.0.0.1:6746/ready
 
 ### 方式三：Windows 桌面托盘 / Windows 服务
 
-从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载对应架构的 `nsim_v0.0.5_windows_<arch>.exe`（支持 `amd64` / `arm64` / `386`，纯 Go 静态单文件，无黑框）与 `SHA256SUMS` 并核验 SHA-256。推荐放到用户私有目录 **`%LOCALAPPDATA%\nSIM\nsim.exe`** 后直接双击运行：
+从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载对应架构的 `nsim_v0.0.6_windows_<arch>.exe`（支持 `amd64` / `arm64` / `386`，纯 Go 静态单文件，无黑框）与 `SHA256SUMS` 并核验 SHA-256。推荐放到用户私有目录 **`%LOCALAPPDATA%\nSIM\nsim.exe`** 后直接双击运行：
 
 - 程序常驻右下角系统托盘并自动打开 `http://127.0.0.1:6746` 完成首次引导；
 - 右键托盘菜单支持打开控制台、开机自启、自动更新开关、检查更新、打开数据/日志目录与退出；
@@ -153,15 +153,15 @@ curl -fsS http://127.0.0.1:6746/ready
 
 启动后等待 `/ready` 正文中的 `status` 为 `ok`，再打开 `http://<主机>:6746` 完成首次引导。浏览器通话、推送和扫码请参考 [HTTPS 反向代理指南](https://docs.nsim.cc/guides/deploy/https-reverse-proxy/)。
 
-## 从 v0.0.4 升级
+## 从 v0.0.5 升级
 
-**已升至 v0.0.4 或 v0.0.3 的受管 Linux 二进制（`systemd`/`procd`）与 Windows 安装支持直接应用内一键/自动更新至 v0.0.5**（健康提交后最多保留 7 天内置回退点，下一次更新开始时可能提前替换）。仍在 v0.0.2 / v0.0.1 的实例仍需手动替换一次程序或镜像。**手动替换二进制或更换容器镜像不生成内置回退点。**
+**已升至 v0.0.5、v0.0.4 或 v0.0.3 的受管 Linux 二进制（`systemd`/`procd`）与 Windows 安装支持直接应用内一键/自动更新至 v0.0.6**（健康提交后最多保留 7 天内置回退点，下一次更新开始时可能提前替换）。仍在 v0.0.2 / v0.0.1 的实例仍需手动替换一次程序或镜像。**手动替换二进制或更换容器镜像不生成内置回退点。**
 
 1. 记录旧程序或镜像版本，在运行状态下导出[加密备份](https://docs.nsim.cc/guides/deploy/backup-restore/)并检查磁盘空间。等通话、收发、代理与切卡结束再操作；如需离线副本，须先停止服务再完整复制 `config` 与整个 `data` 目录（含 `data/secrets/master.key`），切勿在进程运行时直接复制 SQLite 文件。
-2. v0.0.4 / v0.0.3 受管实例可直接在「设置 › 关于 › 软件更新」检查并安装（或按策略等待空闲自动安装）；手动替换二进制请先用同版 `SHA256SUMS` 核验 `nsim_v0.0.5_*` 再替换实际程序路径（Windows 须先退出托盘或停服），Docker 请固定镜像为 `ghcr.io/nsim-project/nsim:0.0.5` 并执行 `docker compose pull && docker compose up -d`。已有 `config.yaml` 与 `EULA.md` 保持兼容（示例配置仅新增默认关闭且 Linux 忽略的 `windows_guard.experimental_disable_default_routes`；从 v0.0.3 及更早版本升级且未显式指定端口时默认端口由 `7575` 变为 **`6746`**）。存量开启群聊命令的 Telegram / 飞书 / QQ 渠道须补填管理员 ID / OpenID 后方可在群内执行命令。
-3. **数据库迁移与回退数据风险**：数据格式代保持 **`1`**。**`v0.0.4 → v0.0.5` 自动迁移数据库结构 `83 → 84`**（仅新增 `bot_message_bindings` 表及索引；从 v0.0.3 / v0.0.2 直升为 `78 → 84`，从 v0.0.1 直升为 `75 → 84`）。v0.0.4 及更早版本无法直接打开迁移后的数据库，降级须同时恢复旧程序或镜像与升级前快照，且升级后新增的短信、通话记录不会自动合回在线数据库。
-4. **Windows 漫游防护与原生 VoLTE 行为**：Windows 受管 WWAN 现默认拦截漫游数据，须按本次运行与当前卡显式二次确认放行（退出或重启 nSIM、换卡、切 eSIM、拔卡、关闭移动数据或开启飞行模式后立即失效；仅保存 VoWiFi 偏好不保证撤销已激活的漫游授权，要立即停用请显式撤销或关闭移动数据）。Windows 不再自动关闭模组原生 IMS / VoLTE，但不会自动恢复曾被旧版关闭的模组。防护仅在 nSIM 运行期间对唯一绑定 WWAN 生效、不能承诺绝对零漫游资费，且与 `windows_guard.experimental_disable_default_routes` 均尚未在 Windows 真机实测。
-5. 启动时 `/ready` 可能返回 503，交接期可能返回 200 与 `maintenance`。等 `status=ok` 再核对版本（`v0.0.5`）、主密钥、通知渠道管理员名单与在位设备。
+2. v0.0.5 / v0.0.4 / v0.0.3 受管实例可直接在「设置 › 关于 › 软件更新」检查并安装（或按策略等待空闲自动安装）；手动替换二进制请先用同版 `SHA256SUMS` 核验 `nsim_v0.0.6_*` 再替换实际程序路径（Windows 须先退出托盘或停服），Docker 请固定镜像为 `ghcr.io/nsim-project/nsim:0.0.6` 并执行 `docker compose pull && docker compose up -d`。已有 `config.yaml` 与 `EULA.md` 相对 v0.0.5 保持完全兼容（从更早版本直升请一并核对跨过版本的升级说明）。
+3. **数据库迁移与回退数据风险**：数据格式代保持 **`1`**。**`v0.0.5 → v0.0.6` 自动迁移数据库结构 `84 → 85`**（仅新增 `connectivity_continuity_segments` 表及约束索引；从 v0.0.4 直升为 `83 → 85`，从 v0.0.3 / v0.0.2 直升为 `78 → 85`，从 v0.0.1 直升为 `75 → 85`）。v0.0.5 及更早版本无法直接打开迁移后的数据库，降级须同时恢复旧程序或镜像与升级前快照，且升级后新增的短信、通话记录不会自动合回在线数据库。
+4. **Windows 真机验证边界与自动更新去注册提示**：已在真实 Windows 11 ARM64 上实机验证冷启动、`nsim probe` 与移远 EC25 `MI_05` USB 声卡探测（`PKEY_Device_InstanceId`）；因移远 EC25 缺少 Windows ARM64 AT/NDIS 驱动，Windows x64 真机蜂窝 WWAN/MBIM 运行态、移动数据回调保护与 v0.0.5 漫游防护仍仅完成三架构交叉编译与离线模拟验证。v0.0.6 起取消历史去注册率低于 95% 对自动安装的阻断，并自动清理升级前残留的旧阻断提示。
+5. 启动时 `/ready` 可能返回 503，交接期可能返回 200 与 `maintenance`。等 `status=ok` 再核对版本（`v0.0.6`）、主密钥、4G/VoLTE/VoWiFi 连接稳定性与在位设备。
 
 详见[升级与回退](https://docs.nsim.cc/guides/deploy/upgrade/)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
 

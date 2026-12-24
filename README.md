@@ -50,7 +50,7 @@
 
 > **Binary distribution repository** for official builds, container packaging, deployment templates and issue tracking. nSIM is proprietary. After each release, GitHub Actions verifies the binaries against `SHA256SUMS` before building and publishing the GHCR images.
 
-**v0.0.6** adds multi-track 4G/5G cellular registration, mobile data, and VoLTE stability monitoring with software-update/rollback outage attribution, hardens GSMA TS.43 ODSA (on-demand carrier-config verification, SIM-swap isolation, ODSA-only Apple/iOS → `galaxys24ultra` Android fallback, `terminal_id`-scoped token caching with identity-change invalidation and single EAP-AKA retry, `text/vnd.wap.connectivity-xml`/OMA JSON decoding, and redacted `Warn` diagnostics), aligns global terminal-identity SIM cache invalidation with active-session reconnect notices, fixes Windows WASAPI USB audio probing and composite parent correlation (`PKEY_Device_InstanceId`, live-verified on Windows 11 ARM64 with Quectel EC25 `MI_05`), upgrades the IMS stack to `imsue v0.5.2`, removes the `< 95%` deregister-rate auto-install block, and hardens daily-release selection, stale staged cleanup, and draft-first publishing. Read [Upgrading from v0.0.5](#upgrading-from-v005) and the [release notes](https://docs.nsim.cc/en/reference/release-notes/) before upgrading.
+**v0.0.7** is a comprehensive auto-updater hotfix and reliability hardening release: it fixes multi-hop in-app updates getting self-locked as `up_to_date` by stale historical `to_version`, prevents post-rollback retry/preflight self-locking, defers startup `VACUUM` past the 120-second trial window (with 330s Windows Guard grace and symlink old-binary GC), adds revoked-version alerts with localized error codes and `maintenance_reason` isolation between updates/rollbacks/restores, supports manual stepping-version installs, and hardens download HTTPS/SSRF, selftest TOCTOU, and release channel signing—with zero database schema (`85 → 85`), configuration, or EULA changes relative to v0.0.6 (additive backward-compatible update API status/error fields only). **Instances previously upgraded in-app onto v0.0.5 or v0.0.6 need a one-time manual binary replacement (or Docker image update).** Read [Upgrading from v0.0.6](#upgrading-from-v006) and the [release notes](https://docs.nsim.cc/en/reference/release-notes/) before upgrading.
 
 <details>
 <summary><strong>Screenshots — Desktop, Mobile & Dark Mode</strong></summary>
@@ -108,13 +108,13 @@
 
 ## Quick Start
 
-> These commands are for a fresh installation. To keep your existing configuration, follow the [upgrade steps](#upgrading-from-v005). Disable `ModemManager` or exclude your modem on Linux to prevent port conflicts. Run `./nsim probe` to check the Linux host's drivers and devices.
+> These commands are for a fresh installation. To keep your existing configuration, follow the [upgrade steps](#upgrading-from-v006). Disable `ModemManager` or exclude your modem on Linux to prevent port conflicts. Run `./nsim probe` to check the Linux host's drivers and devices.
 
 ### Option 1: Docker Compose (Recommended on Linux)
 
 Place [`docker-compose.yml`](deploy/docker/docker-compose.yml) and [`config.example.yaml`](config/config.example.yaml) in an empty directory. Persist the **entire `/app/data` directory** on local storage. Mounting only the database leaves out `data/secrets/master.key`, which decrypts stored credentials. NFS and SMB are unsupported.
 
-Compose defaults to `ghcr.io/nsim-project/nsim:latest`. To pin a version, set `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.6` in the Compose directory's `.env` file before starting. Image tags omit the `v`. Wait for the image build for your platform to finish.
+Compose defaults to `ghcr.io/nsim-project/nsim:latest`. To pin a version, set `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.7` in the Compose directory's `.env` file before starting. Image tags omit the `v`. Wait for the image build for your platform to finish.
 
 ```bash
 mkdir -p config data logs
@@ -136,7 +136,7 @@ Check that the line for **your binary** says `OK` before installing. This exampl
 ```bash
 sudo install -d -m 0755 /opt/nsim
 sudo install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
-sudo install -m 0755 nsim_v0.0.6_linux_amd64 /opt/nsim/nsim
+sudo install -m 0755 nsim_v0.0.7_linux_amd64 /opt/nsim/nsim
 sudo install -m 0600 config.example.yaml /opt/nsim/config/config.yaml
 sudo install -m 0644 nsim.service /etc/systemd/system/nsim.service
 sudo systemctl daemon-reload && sudo systemctl enable --now nsim
@@ -145,7 +145,7 @@ curl -fsS http://127.0.0.1:6746/ready
 
 ### Option 3: Windows Desktop Tray / Windows Service
 
-Download `nsim_v0.0.6_windows_<arch>.exe` (`amd64`, `arm64`, or `386`; pure Go single binary with no console window) and `SHA256SUMS` from [GitHub Releases](https://github.com/nsim-project/nsim-release/releases), and verify the SHA-256 hash. Place it in the user-private folder **`%LOCALAPPDATA%\nSIM\nsim.exe`** and double-click to start:
+Download `nsim_v0.0.7_windows_<arch>.exe` (`amd64`, `arm64`, or `386`; pure Go single binary with no console window) and `SHA256SUMS` from [GitHub Releases](https://github.com/nsim-project/nsim-release/releases), and verify the SHA-256 hash. Place it in the user-private folder **`%LOCALAPPDATA%\nSIM\nsim.exe`** and double-click to start:
 
 - Runs in the Windows system tray and automatically opens `http://127.0.0.1:6746` for initial setup.
 - Right-click the tray icon to open the Web UI, toggle start-on-login or automatic updates, check for updates, open data/log folders, or exit.
@@ -153,15 +153,14 @@ Download `nsim_v0.0.6_windows_<arch>.exe` (`amd64`, `arm64`, or `386`; pure Go s
 
 Wait until `/ready` reports `status=ok`, then open `http://<host>:6746` to complete setup. See the [HTTPS reverse proxy guide](https://docs.nsim.cc/en/guides/deploy/https-reverse-proxy/) for browser calling, Web Push and QR scanning.
 
-## Upgrading from v0.0.5
+## Upgrading from v0.0.6
 
-**Managed Linux binary (`systemd`/`procd`) and Windows installations on v0.0.5, v0.0.4, or v0.0.3 support verified in-app updates directly to v0.0.6** (retaining a built-in rollback point for at most 7 days after healthy commit; the next update may replace it earlier). Installations still on v0.0.2 or v0.0.1 must upgrade manually once. **Manual binary or container image upgrades do not create a built-in rollback point.**
+**One-time manual upgrade note:** Native instances previously upgraded **in-app** onto **v0.0.5 or v0.0.6** retain historical `to_version` in `data/update-state.json` and cannot self-update via the old binary—perform a **one-time manual binary replacement** (or update your Docker image to `0.0.7` / `latest`). Fresh/manual v0.0.6 or v0.0.5 installs and managed v0.0.4 / v0.0.3 installs can upgrade directly via **Settings → About → Software Update** (retaining a local rollback point for at most 7 days after healthy commit). Installations still on v0.0.2 or v0.0.1 must upgrade manually once. **Manual binary or container image upgrades do not create a built-in rollback point.**
 
 1. Record the current binary or image version, export an [encrypted backup](https://docs.nsim.cc/en/guides/deploy/backup-restore/) while running, and check free disk space. Wait for active calls, messaging, proxy transfers and SIM switches to finish; for an offline copy, stop the service first before copying `config` and all of `data` (including `data/secrets/master.key`)—do not copy SQLite files while nSIM is running.
-2. On v0.0.5 / v0.0.4 / v0.0.3 supervised hosts, check and install from **Settings → About → Software Update** (or wait for idle auto-install if enabled). For manual binary or Docker upgrades, verify `nsim_v0.0.6_*` against `SHA256SUMS` before replacing your actual executable (exit the Windows tray app or stop the service first), or pin `ghcr.io/nsim-project/nsim:0.0.6` and run `docker compose pull && docker compose up -d`. Existing `config.yaml` and `EULA.md` remain fully compatible with v0.0.5 (if jumping across older versions, review the intermediate upgrade notes as well).
-3. **Database migration and rollback data risk.** Data format generation remains **`1`**. **`v0.0.5 → v0.0.6` migrates database schema `84 → 85`** (adding only `connectivity_continuity_segments` and its constraints/indexes; `83 → 85` from v0.0.4, `78 → 85` from v0.0.3/v0.0.2, `75 → 85` from v0.0.1). v0.0.5 and earlier cannot open the migrated database: downgrading requires restoring both the previous binary/image and a pre-upgrade DB snapshot, and post-upgrade SMS/call records are not automatically merged back into the active database.
-4. **Windows verification boundary and deregister gate removal.** Cold boot, `nsim probe`, and Quectel EC25 `MI_05` USB audio probing (`PKEY_Device_InstanceId`) are live-verified on Windows 11 ARM64; because Quectel EC25 lacks Windows ARM64 AT/NDIS drivers, physical Windows x64 cellular WWAN/MBIM runtime, mobile-data completion safeguards, and the v0.0.5 roaming guard remain verified via three-architecture cross-builds and offline simulation tests. Starting with v0.0.6, the `< 95%` deregister-rate auto-install block is removed and stale persisted block notices are cleared automatically on startup.
-5. `/ready` may return 503 during startup and 200 with `maintenance` during handoff. Wait for `status=ok`, then verify version (`v0.0.6`), master key, 4G/VoLTE/VoWiFi stability views and active devices.
+2. For native instances previously upgraded in-app onto v0.0.5 / v0.0.6 (or any manual upgrade), verify `nsim_v0.0.7_*` against `SHA256SUMS` before replacing your actual executable (exit the Windows tray app or stop the service first). For Docker Compose, pin `ghcr.io/nsim-project/nsim:0.0.7` (or `latest`) and run `docker compose pull && docker compose up -d`. Fresh/manual v0.0.6 or v0.0.5 installs and managed v0.0.4 / v0.0.3 hosts can install directly from **Settings → About → Software Update**. Existing `config.yaml` and `EULA.md` remain fully compatible with v0.0.6 (if jumping across older versions, review the intermediate upgrade notes as well).
+3. **Database migration and rollback compatibility.** Data format generation remains **`1`**. **`v0.0.6 → v0.0.7` requires zero database migration (`85 → 85`)**. Direct upgrades from older versions apply intermediate migrations in order (`84 → 85` from v0.0.5, `83 → 85` from v0.0.4, `78 → 85` from v0.0.3/v0.0.2, `75 → 85` from v0.0.1); v0.0.5 and earlier cannot open schema 85 without restoring a pre-upgrade DB snapshot.
+4. `/ready` may return 503 during startup and 200 with `maintenance` during handoff. Wait for `status=ok`, then verify version (`v0.0.7`), master key, active devices, and a clean Check for Updates in **Settings → About → Software Update**.
 
 See the [upgrade and rollback guide](https://docs.nsim.cc/en/guides/deploy/upgrade/) and [release notes](https://docs.nsim.cc/en/reference/release-notes/).
 

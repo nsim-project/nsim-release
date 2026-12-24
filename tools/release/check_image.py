@@ -175,7 +175,7 @@ def merge_layer(tree, layer, out, files, payloads):
             updates[name] = hashlib.sha256(data).hexdigest()
             if name in (OFFER, APK_DB):
                 payloads[updates[name]] = data
-            if name != "app/nsim":
+            if out and name != "app/nsim":
                 # 使用顺序编号，归档内的路径不会影响宿主文件名或 xargs 参数。
                 dest = os.path.join(out, f"file-{len(files)}")
                 with open(dest, "xb") as f:
@@ -206,7 +206,7 @@ def main():
     ap.add_argument("--release-dir", required=True)
     ap.add_argument("--version", required=True)
     ap.add_argument("--arch-platforms", required=True)
-    ap.add_argument("--extract-dir", required=True)
+    ap.add_argument("--extract-dir", default="")
     args = ap.parse_args()
 
     expected = {}
@@ -266,13 +266,16 @@ def main():
         for plat, m in sorted(seen.items()):
             arch = expected[plat]
             manifest = json.loads(blob(oci, m))
-            out_dir = os.path.join(args.extract_dir, plat.replace("/", "_"))
-            os.makedirs(out_dir, exist_ok=True)
+            out_dir = ""
             files = []
-            config_path = os.path.join(out_dir, "_image-config.json")
-            with open(config_path, "wb") as f:
-                f.write(blob(oci, manifest["config"]))
-            files.append(config_path)
+            config_blob = blob(oci, manifest["config"])
+            if args.extract_dir:
+                out_dir = os.path.join(args.extract_dir, plat.replace("/", "_"))
+                os.makedirs(out_dir, exist_ok=True)
+                config_path = os.path.join(out_dir, "_image-config.json")
+                with open(config_path, "wb") as f:
+                    f.write(config_blob)
+                files.append(config_path)
 
             tree = {}
             payloads = {}
@@ -305,8 +308,9 @@ def main():
             if all(legal_digests.get(x) == sha256_file(os.path.join(args.release_dir, x)) for x in LEGAL_FILES):
                 print(f"{plat}: /app/ 下 {'、'.join(LEGAL_FILES)} 与发布目录一致")
 
-            with open(os.path.join(args.extract_dir, plat.replace("/", "_") + ".files"), "w") as f:
-                f.write("\n".join(files) + "\n")
+            if args.extract_dir:
+                with open(os.path.join(args.extract_dir, plat.replace("/", "_") + ".files"), "w") as f:
+                    f.write("\n".join(files) + "\n")
 
     for e in errors:
         print("错误: " + e, file=sys.stderr)

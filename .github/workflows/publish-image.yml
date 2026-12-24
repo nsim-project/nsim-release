@@ -10,21 +10,21 @@ on:
         required: true
         type: string
       tag_latest:
-        description: "Also push X.Y and latest tags (auto = skip for prereleases)"
+        description: "Also push X.Y and latest tags when tag >= highest published stable semver (false = exact version only)"
         required: false
-        default: "auto"
+        default: "false"
         type: choice
         options:
+          - "false"
           - auto
           - "true"
-          - "false"
 
 permissions:
   contents: read
   packages: write
 
 concurrency:
-  group: publish-image-${{ github.event.release.tag_name || inputs.tag }}
+  group: publish-image-global
   cancel-in-progress: false
 
 jobs:
@@ -39,6 +39,8 @@ jobs:
       - name: Resolve version and image tags
         id: meta
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
@@ -53,8 +55,15 @@ jobs:
             tag_latest="auto"
           else
             tag="$INPUT_TAG"
-            is_pre="false"
-            tag_latest="${INPUT_TAG_LATEST:-auto}"
+            tag_latest="${INPUT_TAG_LATEST:-false}"
+            rel_meta="$(gh api "repos/${REPO}/releases/tags/${tag}" --jq '[.draft, .prerelease] | @tsv')"
+            rel_draft="${rel_meta%%$'\t'*}"
+            rel_pre="${rel_meta#*$'\t'}"
+            if [ "$rel_draft" = "true" ]; then
+              echo "::error::Release $tag is still a draft"
+              exit 1
+            fi
+            is_pre="$rel_pre"
           fi
 
           if [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
@@ -74,28 +83,65 @@ jobs:
             echo "::error::Commit distance is not a release tag"
             exit 1
           fi
+
           push_latest="false"
-          if [ "$semver_pre" = "false" ]; then
-            if [ "$tag_latest" = "true" ]; then
-              push_latest="true"
-            elif [ "$tag_latest" = "auto" ] && [ "$is_pre" != "true" ]; then
-              push_latest="true"
-            fi
+          push_minor="false"
+          if [ "$semver_pre" = "false" ] && [ "$is_pre" != "true" ] && [ "$tag_latest" != "false" ]; then
+            published_tags="$(gh api --paginate "repos/${REPO}/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')"
+            decision="$(PUBLISHED_TAGS="$published_tags" python3 -I - "$tag" <<'PY'
+          import os, re, sys
+
+          stable_re = re.compile(r"^v([0-9]+)\.([0-9]+)\.([0-9]+)$")
+          target = sys.argv[1].strip()
+          m = stable_re.match(target)
+          if not m:
+              raise SystemExit(f"invalid stable tag: {target}")
+          cur = tuple(int(x) for x in m.groups())
+
+          all_vers = [cur]
+          minor_vers = [cur]
+          for raw in os.environ.get("PUBLISHED_TAGS", "").splitlines():
+              t = raw.strip()
+              tm = stable_re.match(t)
+              if not tm:
+                  continue
+              v = tuple(int(x) for x in tm.groups())
+              all_vers.append(v)
+              if v[:2] == cur[:2]:
+                  minor_vers.append(v)
+
+          max_all = max(all_vers)
+          max_minor = max(minor_vers)
+          push_latest = "true" if cur >= max_all else "false"
+          push_minor = "true" if cur >= max_minor else "false"
+          if push_latest == "false":
+              print(f"Skipping :latest ({target} < highest published stable v{max_all[0]}.{max_all[1]}.{max_all[2]})", file=sys.stderr)
+          if push_minor == "false":
+              print(f"Skipping :{cur[0]}.{cur[1]} ({target} < highest published v{max_minor[0]}.{max_minor[1]}.{max_minor[2]})", file=sys.stderr)
+          print(f"{push_latest} {push_minor}")
+          PY
+          )"
+            push_latest="${decision%% *}"
+            push_minor="${decision#* }"
           fi
 
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "exact_image=${IMAGE}:${ver}" >> "$GITHUB_OUTPUT"
+          echo "push_latest=$push_latest" >> "$GITHUB_OUTPUT"
+          echo "push_minor=$push_minor" >> "$GITHUB_OUTPUT"
           {
             echo "tags<<EOF"
             echo "${IMAGE}:${ver}"
-            if [ "$push_latest" = "true" ]; then
+            if [ "$push_minor" = "true" ]; then
               echo "${IMAGE}:${minor}"
+            fi
+            if [ "$push_latest" = "true" ]; then
               echo "${IMAGE}:latest"
             fi
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
-          echo "Packaging $tag (push_latest=$push_latest)"
+          echo "Packaging $tag (push_minor=$push_minor push_latest=$push_latest)"
 
       - name: Download and verify Release binaries
         env:
@@ -191,11 +237,27 @@ jobs:
         run: |
           set -euo pipefail
           python3 -I tools/release/check_image.py --oci image.tar \
-            --release-dir release-assets --version "$TAG" --extract-dir scan \
+            --release-dir release-assets --version "$TAG" \
             --arch-platforms "amd64=linux/amd64 arm64=linux/arm64 armv7=linux/arm/v7 armv6=linux/arm/v6 386=linux/386 riscv64=linux/riscv64 ppc64le=linux/ppc64le"
           if ! command -v skopeo >/dev/null; then
             sudo apt-get update && sudo apt-get install -y skopeo
           fi
+          copy_with_retry() {
+            local dst="$1"
+            local attempt delay
+            for attempt in 1 2 3; do
+              if skopeo copy --all --retry-times 3 --dest-authfile "$HOME/.docker/config.json" oci-archive:image.tar "docker://$dst"; then
+                return 0
+              fi
+              if [ "$attempt" -lt 3 ]; then
+                delay=$((attempt * 5))
+                echo "::warning::skopeo copy to $dst failed (attempt $attempt/3), retrying in ${delay}s" >&2
+                sleep "$delay"
+              fi
+            done
+            echo "::error::skopeo copy to $dst failed after 3 attempts" >&2
+            return 1
+          }
           while IFS= read -r tag; do
-            [ -z "$tag" ] || skopeo copy --all --dest-authfile "$HOME/.docker/config.json" oci-archive:image.tar "docker://$tag"
+            [ -z "$tag" ] || copy_with_retry "$tag"
           done <<< "$TAGS"

@@ -47,6 +47,11 @@ services:
     environment:
       - TZ=${TZ:-Asia/Shanghai}
       - NSIM_PCSC_MODE=${NSIM_PCSC_MODE:-auto}
+    # 与 deploy/systemd/nsim.service 的 LimitNOFILE=65536 对齐，避免 64 卡高密度并发突破默认 1024 FD 上限。
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     # 容器的标准输出默认不轮转，会一直增长。
     logging:
       driver: json-file

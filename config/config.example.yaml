@@ -112,6 +112,8 @@ devices: []
 #     # 所以这是按设备的开关。不认识的值按 native 处理并告警。
 #     # 一般不用手写：卡策略要主机侧 VoLTE 时，QMI 设备会被自动改成 qmap 写回这里。
 #     data_plane_mode: native
+#     # 可选：单设备 USB 传输模式覆盖：""（跟随全局 usb.transport_mode）| auto | kernel | userspace。
+#     usb_transport_mode: ""
 #     # 纯控制面后端（qmi/mbim）下是否额外开一条**只发厂商命令**的 AT 通道。
 #     # 不写 = 开。存在的唯一理由是通话音频：把模组音频引到主机只能靠 AT+QPCMV，
 #     # QMI 没有对应消息。显式写 false 是出问题时不改代码的退路。
@@ -250,6 +252,22 @@ esim:
   #   legacy_separate  应急回退：使用独立 qmi-proxy 连接（QMIUIMTransport）。
   qmi_transport_mode: shared_mux
 
+# ── USB 传输与用户态 QMAP ──────────────────────────────────────────
+#
+# 控制纯 Go 用户态 USB（usbfs + gVisor）与操作系统内核驱动之间的路由策略。
+# 省略本段时默认全部按 auto 处理，Linux 既有内核部署 100% 零回归。
+usb:
+  # 全局 USB 传输模式：auto（默认）| kernel | userspace。
+  #   - auto:
+  #       * Linux：优先已绑定内核驱动（qmi_wwan / cdc_mbim / option），仅对未绑定驱动的模组
+  #         （如无 qmi_wwan.ko 的 NAS Docker 或 DJI 2ca3:4006）启用纯 Go usbfs + gVisor；
+  #       * Windows / macOS：按平台能力接管 Class 0xFF 模组，绝不触碰 UAC 声卡。
+  #   - kernel：强制仅使用操作系统内核驱动（零重建运行时急停开关）。
+  #   - userspace：Linux 使用 USBDEVFS_DISCONNECT_CLAIM（保留 usbfs）优先用户态 AT/QMI/QMAP/MBIM。
+  transport_mode: auto
+  # 用户态 QMAP 协议版本：auto（默认 v1，必要时回退 v5）| v1 | v5。
+  qmap_version: auto
+
 # ── USB 端口卡死自愈 ────────────────────────────────────────────────
 #
 # 治的是 hub 端口枚举失败后内核永久放弃、模组再也回不来。只对失踪设备原来所在的
@@ -385,6 +403,22 @@ upstream_proxy:
   # 自建 sub-store / 订阅转换跑在局域网或本机上时才打开。不经 API 可改。
   # 只管抓订阅地址；订阅里的节点地址与 DNS 上游指向局域网照常使用，不受它限制。
   allow_private_subscription: false
+
+# ── 入站蜂窝代理（SOCKS5 / HTTP 代理安全与资源边界）──────────────────
+#
+# 代理实例本身（监听端口、认证、限速、绑定设备）在数据库里、经界面或 API 管理；
+# 这一段只放「蜂窝代理允许访问哪些目标、单个实例允许占多少 UDP 关联」的站点级边界，不经 API 可改。
+inbound_proxy:
+  # 拦截代理出站访问本机、局域网、CGNAT/Tailscale（100.64.0.0/10）、云元数据（169.254.169.254 /
+  # Azure 168.63.129.16）、NAT64（64:ff9b::/96）与 6to4（2002::/16）。默认 true（不写 = true）。
+  # 当前模组经 PCO 下发的运营商私网 DNS 的 53 端口自动放行。专网/企业 APN 需要经蜂窝卡访问私网时才设为 false。
+  block_private_targets: true
+  # 拦截代理出站访问 SMTP 常用端口（25 / 465 / 587）。默认 true（不写 = true），防止滥用蜂窝出口发信致封卡。
+  block_smtp: true
+  # 单个 SOCKS5 实例最大并发 UDP ASSOCIATE 关联数，防止 QUIC / UDP 洪泛耗尽宿主机临时端口。0 取默认 128。
+  max_udp_assocs: 128
+  # SOCKS5 UDP ASSOCIATE 关联与远端流的空闲回收超时（秒）。0 取默认 60。
+  udp_idle_timeout_seconds: 60
 
 # ── SIP 网关（Linphone 等软电话接入）────────────────────────────────
 #

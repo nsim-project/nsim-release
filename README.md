@@ -1,213 +1,184 @@
 <div align="center">
-  <a href="https://docs.nsim.cc">
-    <img src="docs/assets/logo.svg" alt="nSIM Logo" width="88" height="88" />
-  </a>
-
+  <a href="https://docs.nsim.cc/en/"><img src="docs/assets/logo.svg" alt="nSIM" width="88" height="88" /></a>
   <h1>nSIM</h1>
-
+  <p><strong>Connect 4G/5G modems and USB SIM readers to your own host. Manage SMS/MMS, VoWiFi and VoLTE calls, eSIM profiles, per-SIM proxies and automation in one lightweight binary.</strong></p>
   <p>
-    <strong>Self-hosted cellular modem, USB SIM reader, VoWiFi/VoLTE IMS, eSIM, and per-SIM proxy platform.</strong>
-  </p>
-
-  <p>
-    <a href="https://github.com/nsim-project/nsim-release/releases/latest"><img src="https://img.shields.io/github/v/release/nsim-project/nsim-release?style=flat-square&logo=github&label=release&color=0058c8" alt="Latest Release" /></a>
-    <a href="https://github.com/orgs/nsim-project/packages/container/package/nsim"><img src="https://img.shields.io/badge/ghcr.io-nsim--project%2Fnsim-2496ED?style=flat-square&logo=docker&logoColor=white" alt="GHCR Image" /></a>
-    <a href="https://github.com/nsim-project/nsim-release/actions/workflows/publish-image.yml"><img src="https://img.shields.io/github/actions/workflow/status/nsim-project/nsim-release/publish-image.yml?style=flat-square&label=image%20build" alt="Image Build" /></a>
+    <a href="https://github.com/nsim-project/nsim-release/releases/latest"><img src="https://img.shields.io/github/v/release/nsim-project/nsim-release?style=flat-square&amp;logo=github&amp;label=release&amp;color=0058c8" alt="Latest Release" /></a>
+    <a href="https://github.com/orgs/nsim-project/packages/container/package/nsim"><img src="https://img.shields.io/badge/ghcr.io-nsim--project%2Fnsim-2496ED?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="GHCR Image" /></a>
+    <a href="https://github.com/nsim-project/nsim-release/actions/workflows/publish-image.yml"><img src="https://img.shields.io/github/actions/workflow/status/nsim-project/nsim-release/publish-image.yml?style=flat-square&amp;label=image%20build" alt="Image Build" /></a>
     <a href="https://preview.nsim.cc"><img src="https://img.shields.io/badge/demo-preview.nsim.cc-0ea5e9?style=flat-square" alt="Live Demo" /></a>
-    <a href="https://docs.nsim.cc"><img src="https://img.shields.io/badge/docs-docs.nsim.cc-0058c8?style=flat-square" alt="Documentation" /></a>
-    <a href="https://t.me/nSIMGroup"><img src="https://img.shields.io/badge/telegram-community-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram Community" /></a>
+    <a href="https://docs.nsim.cc/en/"><img src="https://img.shields.io/badge/docs-nSIM-0058c8?style=flat-square" alt="Documentation" /></a>
     <a href="EULA.md"><img src="https://img.shields.io/badge/license-Freeware%20EULA-555555?style=flat-square" alt="License" /></a>
   </p>
-
-  <p>
-    <a href="https://preview.nsim.cc">Live Demo</a> ·
-    <a href="https://docs.nsim.cc">Documentation</a> ·
-    <a href="https://github.com/nsim-project/nsim-release/releases">Releases</a> ·
-    <a href="https://github.com/nsim-project/nsim-release/issues/new/choose">Issues</a> ·
-    <a href="https://t.me/nSIMcc">Announcements</a>
-  </p>
-
-  <p>
-    <strong>English</strong> | <a href="README.zh-CN.md">简体中文</a>
-  </p>
+  <p><a href="https://preview.nsim.cc">Live demo</a> · <a href="https://docs.nsim.cc/en/">Docs</a> · <a href="https://github.com/nsim-project/nsim-release/releases">Downloads</a> · <a href="https://github.com/nsim-project/nsim-release/issues/new/choose">Report an issue</a> · <a href="https://t.me/nSIMGroup">Telegram group</a> · <a href="https://t.me/nSIMcc">Announcements</a></p>
+  <p><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a></p>
 </div>
-
-<br />
 
 <p align="center">
   <a href="https://preview.nsim.cc">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pc-dashboard-dark.webp" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/pc-dashboard.webp" />
-      <img alt="nSIM Dashboard" src="docs/screenshots/pc-dashboard.webp" width="92%" />
+      <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pc-devices-dark.webp" />
+      <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/pc-devices.webp" />
+      <img alt="nSIM Device Dashboard &amp; Live Traffic" src="docs/screenshots/pc-devices.webp" width="92%" />
     </picture>
   </a>
 </p>
 
----
+The built-in Web UI works on desktop and mobile, with Chinese and English, light and dark themes, and PWA installation. SQLite runs locally with no separate database server. The demo simulates devices in your browser.
 
-**nSIM** consolidates multi-modem hardware orchestration, USB CCID/PC-SC smart card readers, per-SIM SOCKS5/HTTP outbound proxies, SMS/MMS/USSD messaging, host-side VoWiFi & VoLTE IMS calling, eSIM lifecycle management, and scheduled automation into a **single statically linked binary** with an embedded responsive Web UI.
-
-> **Binary distribution repository** for official builds, container packaging, deployment templates and issue tracking. nSIM is proprietary. After each release, GitHub Actions verifies the binaries against `SHA256SUMS` before building and publishing the GHCR images.
-
-**v0.0.7** is a comprehensive auto-updater hotfix and reliability hardening release: it fixes multi-hop in-app updates getting self-locked as `up_to_date` by stale historical `to_version`, prevents post-rollback retry/preflight self-locking, defers startup `VACUUM` past the 120-second trial window (with 330s Windows Guard grace and symlink old-binary GC), adds revoked-version alerts with localized error codes and `maintenance_reason` isolation between updates/rollbacks/restores, supports manual stepping-version installs, and hardens download HTTPS/SSRF, selftest TOCTOU, and release channel signing—with zero database schema (`85 → 85`), configuration, or EULA changes relative to v0.0.6 (additive backward-compatible update API status/error fields only). **Instances previously upgraded in-app onto v0.0.5 or v0.0.6 need a one-time manual binary replacement (or Docker image update).** Read [Upgrading from v0.0.6](#upgrading-from-v006) and the [release notes](https://docs.nsim.cc/en/reference/release-notes/) before upgrading.
+> This is the **official binary and container release repository** for nSIM, proprietary software free for personal, household and internal organizational use. GitHub Actions checks the binaries against `SHA256SUMS` before building multi-architecture images for GHCR.
+> See the [release notes](https://docs.nsim.cc/en/reference/release-notes/) and [upgrade guide](https://docs.nsim.cc/en/guides/deploy/upgrade/).
 
 <details>
-<summary><strong>Screenshots — Desktop, Mobile & Dark Mode</strong></summary>
-<br />
+<summary><strong>More screenshots · Voice dialer, VoWiFi diagnostics, messages, call transcripts, proxies, automation and mobile views</strong></summary>
 
 **Desktop**
+
 <table>
 <tr>
-  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-devices.webp"><img src="docs/screenshots/pc-devices.webp" alt="Devices" width="100%" /></a><br /><sub>Devices & Hardware</sub></td>
-  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-sms.webp"><img src="docs/screenshots/pc-sms.webp" alt="SMS Threads" width="100%" /></a><br /><sub>SMS & Conversations</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-voice.webp"><img src="docs/screenshots/pc-voice.webp" alt="Voice &amp; Dialer" width="100%"></a><br><sub>Voice &amp; Dialer</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-vowifi-diag.webp"><img src="docs/screenshots/pc-vowifi-diag.webp" alt="VoWiFi 5-Step Diagnostics" width="100%"></a><br><sub>VoWiFi 5-Step Diagnostics</sub></td>
 </tr>
 <tr>
-  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-voice.webp"><img src="docs/screenshots/pc-voice.webp" alt="Voice & Dialer" width="100%" /></a><br /><sub>Voice & WebRTC Softphone</sub></td>
-  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-proxy.webp"><img src="docs/screenshots/pc-proxy.webp" alt="Proxy Pool" width="100%" /></a><br /><sub>Per-SIM Proxy & Egress</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-sms.webp"><img src="docs/screenshots/pc-sms.webp" alt="SMS, MMS &amp; Conversations" width="100%"></a><br><sub>SMS, MMS &amp; Conversations</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-voice-records.webp"><img src="docs/screenshots/pc-voice-records.webp" alt="Call Records, Audio &amp; Transcript" width="100%"></a><br><sub>Call Records, Audio &amp; Transcript</sub></td>
 </tr>
 <tr>
-  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-settings.webp"><img src="docs/screenshots/pc-settings.webp" alt="Settings" width="100%" /></a><br /><sub>System Settings</sub></td>
-  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-diagnostics.webp"><img src="docs/screenshots/pc-diagnostics.webp" alt="Diagnostics" width="100%" /></a><br /><sub>Flight Records &amp; Diagnostics</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-proxy-inbound.webp"><img src="docs/screenshots/pc-proxy-inbound.webp" alt="Per-SIM Inbound Proxies" width="100%"></a><br><sub>Per-SIM Inbound Proxies</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-proxy-egress.webp"><img src="docs/screenshots/pc-proxy-egress.webp" alt="VoWiFi Egress Routing" width="100%"></a><br><sub>VoWiFi Egress Routing</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-automation.webp"><img src="docs/screenshots/pc-automation.webp" alt="Keep-Alive &amp; Automation" width="100%"></a><br><sub>Keep-Alive &amp; Automation</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-notify-rules.webp"><img src="docs/screenshots/pc-notify-rules.webp" alt="Multi-Channel Routing Rules" width="100%"></a><br><sub>Multi-Channel Routing Rules</sub></td>
 </tr>
 </table>
 
-**Mobile & Dark Mode**
+**Mobile**
+
 <table>
 <tr>
-  <td width="33%" align="center" valign="top"><a href="docs/screenshots/mobile-dashboard.webp"><img src="docs/screenshots/mobile-dashboard.webp" alt="Mobile Dashboard" width="100%" /></a><br /><sub>Dashboard</sub></td>
-  <td width="33%" align="center" valign="top"><a href="docs/screenshots/mobile-incoming-call.webp"><img src="docs/screenshots/mobile-incoming-call.webp" alt="Incoming VoWiFi Call" width="100%" /></a><br /><sub>Incoming VoWiFi Call</sub></td>
-  <td width="33%" align="center" valign="top"><a href="docs/screenshots/mobile-sms-thread-dark.webp"><img src="docs/screenshots/mobile-sms-thread-dark.webp" alt="Mobile SMS Dark Mode" width="100%" /></a><br /><sub>SMS Thread (Dark)</sub></td>
-</tr>
-<tr>
-  <td width="33%" align="center" valign="top"><a href="docs/screenshots/mobile-devices.webp"><img src="docs/screenshots/mobile-devices.webp" alt="Mobile Devices" width="100%" /></a><br /><sub>Devices</sub></td>
-  <td width="33%" align="center" valign="top"><a href="docs/screenshots/mobile-voice.webp"><img src="docs/screenshots/mobile-voice.webp" alt="Mobile Voice" width="100%" /></a><br /><sub>Dialer</sub></td>
-  <td width="33%" align="center" valign="top"><a href="docs/screenshots/mobile-proxy.webp"><img src="docs/screenshots/mobile-proxy.webp" alt="Mobile Proxy" width="100%" /></a><br /><sub>Proxy</sub></td>
+<td width="25%" align="center" valign="top"><a href="docs/screenshots/mobile-devices.webp"><img src="docs/screenshots/mobile-devices.webp" alt="Mobile Devices" width="100%"></a><br><sub>Mobile Devices</sub></td>
+<td width="25%" align="center" valign="top"><a href="docs/screenshots/mobile-incoming-call.webp"><img src="docs/screenshots/mobile-incoming-call.webp" alt="Incoming Browser Call" width="100%"></a><br><sub>Incoming Browser Call</sub></td>
+<td width="25%" align="center" valign="top"><a href="docs/screenshots/mobile-sms-thread-dark.webp"><img src="docs/screenshots/mobile-sms-thread-dark.webp" alt="Mobile SMS Thread (Dark)" width="100%"></a><br><sub>Mobile SMS Thread (Dark)</sub></td>
+<td width="25%" align="center" valign="top"><a href="docs/screenshots/mobile-esim.webp"><img src="docs/screenshots/mobile-esim.webp" alt="Mobile eSIM Profiles" width="100%"></a><br><sub>Mobile eSIM Profiles</sub></td>
 </tr>
 </table>
+
+<p align="center"><sub><em>All screenshots use synthetic data from a local offline demo. They do not demonstrate live carrier connectivity.</em></sub></p>
 
 </details>
 
----
+## Choose your hardware
 
-## Key Capabilities
+A reader may be enough to manage eSIM profiles or make VoWiFi calls over an existing network. For cellular data or host-side VoLTE, choose a modem with the required interfaces.
 
-| Area | Highlights |
-| --- | --- |
-| **Modems & SIM readers** | Manage USB and PCIe MHI hot-plug for Qualcomm 4G/5G modems (Quectel EC20/EC25/EG25/EM20/RM5xx and others) over AT, QMI or MBIM. Use native USB CCID or exclusive PC/SC access, staged recovery and `./nsim probe`, a read-only hardware probe with redacted output. |
-| **[Terminal identity](https://docs.nsim.cc/guides/devices/terminal-identity/)** | Choose from 34 Apple, Samsung and Google profiles. The default is iPhone 18 Pro Max. Each modem or reader can override the profile or use your own Luhn-valid 15-digit fallback IMEI. SIP User-Agent selection follows the brand. Existing sessions pick up changes on reconnect. See [hardware support](https://docs.nsim.cc/reference/supported-modems/) for tested devices. |
-| **Per-SIM proxies** | Pin inbound SOCKS5 and HTTP proxies to a modem interface with `SO_BINDTODEVICE`. DNS queries use the same interface. Set billing-cycle quotas and alerts. Configure VoWiFi egress separately. Rotate IPs manually or on a schedule. Active traffic can delay automatic redial. Rotation succeeds only after the public address changes within the same IP family. |
-| **SMS, MMS & notifications** | Route SMS over VoWiFi, host-side VoLTE or cellular service as available. Filter unread threads, search message text, use MMS with multiple character sets, multi-step USSD, caller ID and spam blocking. Forward by rule across 12 channels: Telegram, Feishu, QQ, WeCom AI Bot, DingTalk, Discord, Slack, webhooks, Bark, email, PushPlus and Web Push. |
-| **[SMS translation](https://docs.nsim.cc/guides/sms/translate-sms/)** | Translate or retranslate one message, or translate new incoming SMS automatically. Notifications can carry the original, Chinese, English or both original and translation. Failures and timeouts fall back to the original. **Translation sends message text to the configured AI service and may incur charges.** Translated notifications can trigger this even when automatic inbox translation is off. |
-| **VoWiFi, VoLTE & calling** | Host-side IMS (VoWiFi tunnels and QMAP VoLTE), XCAP/Ut supplementary services, WebRTC browser calls, USB audio and a SIP gateway. Check registration and dialing restrictions per SIM. Optional recording, live AI transcription and caption translation. Recordings and voicemail play one at a time. Hold, resume and keypad tones follow the current SIP negotiation. |
-| **eSIM & automation** | Download via QR or activation code, discover profiles via SM-DS, switch, rename, delete and manage notifications. STK and SIM OTA are also supported. Check the active profile if a switch is inconclusive. Trigger tasks by cron, interval, incoming SMS or device events. Retries within the same cycle preserve progress. An alert warns you if the original profile could not be restored. |
-| **[SIM activity schedules](https://docs.nsim.cc/reference/automation/)** | Defer fixed-interval tasks based on a successful outgoing SMS or a connected outbound call. Reset the timer manually or from another task. Activity does not guarantee a charge or renewal. Required top-ups still apply. |
-| **Privacy & permissions** | Telemetry is off by default. One administrator, 19 selectable fine-grained API key scopes plus full `admin` access (20 scopes in total). `system:update` and `system:write` are independent. `sms:write` allows external translation and `device:read` can expose the effective IMEI. AES-256-GCM protects stored credentials. Backups use `age` encryption. |
+| Connection | SIM / eSIM | VoWiFi | Cellular data proxy | Host-side VoLTE | Modem voice |
+| --- | --- | --- | --- | --- | --- |
+| Exclusive PC/SC or direct USB CCID reader | SIM access, eUICC management | Requires SIM authentication | No | No | No |
+| AT-only modem | eSIM requires APDU access | Depends on SIM access | Usually binds to an existing ECM / RNDIS or similar interface | No | Requires ATD and audio |
+| Generic MBIM, including PCIe MHI | eSIM requires UICC access | Requires UICC or authentication services | Managed data session | No generic support | Requires an AT sidecar and audio |
+| Qualcomm QMI + QMAP | UIM access | With SIM authentication | Managed data session | Requires a separate IMS PDN | QMI VOICE or ATD with UAC |
 
----
+The Quectel EC20 has been tested on hardware. For the EC25, EG25 and other models, check [modems and firmware](https://docs.nsim.cc/en/reference/supported-modems/) and [platform limits](https://docs.nsim.cc/en/reference/platform-support/). eSIM requires an eUICC. IMS services depend on carrier provisioning. **On generic MBIM, enabling VoWiFi leaves the cellular radio on. Roaming charges may apply.**
 
-## Quick Start
+`./nsim probe` is passive and read-only by default. Review its redacted output before sharing. AT, QMI and MBIM are peer control planes. Switching at runtime on supported devices may briefly interrupt service. QMI uses upstream `wwan-go`. Linux kernel mode still prefers `qmi-proxy`. Userspace USB QMI/QMAP runs independently of it. Cross-platform VoLTE over userspace QMAP is experimental.
 
-> These commands are for a fresh installation. To keep your existing configuration, follow the [upgrade steps](#upgrading-from-v006). Disable `ModemManager` or exclude your modem on Linux to prevent port conflicts. Run `./nsim probe` to check the Linux host's drivers and devices.
+## What you can do
 
-### Option 1: Docker Compose (Recommended on Linux)
+### Monitor multiple SIMs
 
-Place [`docker-compose.yml`](deploy/docker/docker-compose.yml) and [`config.example.yaml`](config/config.example.yaml) in an empty directory. Persist the **entire `/app/data` directory** on local storage. Mounting only the database leaves out `data/secrets/master.key`, which decrypts stored credentials. NFS and SMB are unsupported.
+On desktop and mobile, the device list shows each device’s status, carrier icon and carrier name. Open a device to check its live traffic and VoWiFi Stability. Choose which devices to manage or ignore. nSIM rediscovers USB devices after hot-plugging and recovers connections in stages. The Windows WinUSB wizard binds individual interfaces to preserve audio and system mobile broadband.
 
-Compose defaults to `ghcr.io/nsim-project/nsim:latest`. To pin a version, set `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.7` in the Compose directory's `.env` file before starting. Image tags omit the `v`. Wait for the image build for your platform to finish.
+### Send messages and route notifications
 
-```bash
+- SMS can automatically select VoWiFi → host-side VoLTE → cellular. Search conversations, handle MMS in multiple character sets, run multi-step USSD sessions, look up numbers locally and review blocked messages.
+- Route **10 event categories** across [12 notification channels](https://docs.nsim.cc/en/reference/notification-channels/) with rule-based SMS forwarding and persistent retries. **Telegram, Feishu, QQ, WeCom Intelligent Bot, DingTalk, Discord and Slack** accept interactive commands (Feishu is disabled on 32-bit builds). Webhook, Bark, Email, PushPlus and Web Push are one-way.
+
+### Call from a browser or SIP client
+
+- The built-in host-side IMS stack handles VoWiFi SWu tunnels, host-side VoLTE and XCAP/Ut supplementary services. **Five-step VoWiFi diagnostics** infer progress from runtime state without active scans. The panel follows ePDG DNS → Fake-IP → UDP 500/4500 → IKEv2 EAP-AKA → IPsec/SIP.
+- Browser calls use WebRTC with G.722 / G.711 and DTMF. IMS supports AMR-WB / AMR / G.711. The external `evs-codec` is off by default and downloads on demand after you accept the patent terms. Native modem calls can use ALSA / WASAPI / CoreAudio.
+- The built-in SIP gateway is off by default and supports Linphone. Use `NSIM_SIPGW_PBX_CONFIG` for optional PBX trunks, push wake-up and a local answering machine. Global and per-device [terminal identities](https://docs.nsim.cc/en/guides/devices/terminal-identity/) identify the client in signaling only and imply no hardware compatibility.
+- Optional features include call recording, live AI transcription, translated captions, [AI SMS translation](https://docs.nsim.cc/en/guides/sms/translate-sms/) and translated notifications. **AI features send relevant audio, transcripts or message text to your configured AI provider and may incur charges.**
+
+### Separate per-SIM proxies from VoWiFi routing
+
+- **Inbound SOCKS5 / HTTP** proxies bind to the selected SIM via `SO_BINDTODEVICE` on Linux, `IP_UNICAST_IF` / `IPV6_UNICAST_IF` on Windows or `cellstack` in userspace. `bounddns` sends DNS queries through the same SIM.
+- Set billing-cycle data quotas and alerts. Manual or scheduled IP changes reconnect the modem and interrupt all existing connections on that device. Success requires a different public IP in the same address family.
+- **VoWiFi egress** follows independent rules in order of precedence, SIM > country > default. Plain SOCKS5 nodes with UDP support connect directly. Other supported nodes use `sing-box`, downloaded on demand.
+
+### Manage eSIMs and schedule keep-alive tasks
+
+Use the local LPA to download profiles by QR or activation code, discover pending downloads via SM-DS, and enable, disable, rename or delete profiles. STK and SIM OTA are also supported.
+
+[Automation](https://docs.nsim.cc/en/reference/automation/) has five triggers — manual, Cron, fixed interval, inbound SMS and device events. Combine SMS, waiting for replies, USSD, calls, IP changes, profile switching and timer resets. A successful outgoing SMS or connected outbound call can postpone the next fixed-interval task. This does not guarantee a charge or service renewal.
+
+> **Experimental features** · MMTEL extensions, RTT, VoWiFi video and RCS are off by default. VVM requires explicit activation or a query. These features lack full live-network validation. Only some GSMA TS.43 ODSA eligibility checks have been verified on live networks. Neither pSIM-to-eSIM conversion nor cross-device transfer has been verified end to end with a carrier.
+
+### Integrate via API and MCP
+
+The single administrator can enable two-factor authentication. [20 API key scopes](https://docs.nsim.cc/en/reference/api-scopes/) include 19 granular scopes plus `admin`. `system:update` is independent of `system:write`. The API supports `X-NSIM-Confirm` for dangerous actions, `Idempotency-Key` and audit logs.
+
+Connect to the built-in MCP endpoint over Streamable HTTP (`POST /api/mcp`). See `/llms.txt` on your instance for setup instructions. MCP accepts API keys only. All six permission profiles are subject to key scopes and device allowlists.
+
+## Quick start
+
+> **For new installations only.** Before upgrading, [export an encrypted backup](https://docs.nsim.cc/en/guides/deploy/backup-restore/) and read the [upgrade and rollback guide](https://docs.nsim.cc/en/guides/deploy/upgrade/) and [release notes](https://docs.nsim.cc/en/reference/release-notes/). On Linux, disable ModemManager or exclude the target modem.
+
+### Docker Compose (recommended on Linux)
+
+Get [docker-compose.yml](deploy/docker/docker-compose.yml) and [config.example.yaml](config/config.example.yaml) from the [same release](https://github.com/nsim-project/nsim-release/releases), check them against `SHA256SUMS` and place them in an empty directory. Pin `NSIM_IMAGE=ghcr.io/nsim-project/nsim:<version>` in `.env`. Replace `<version>` with the numeric version, without the `v` prefix.
+
+```sh
 mkdir -p config data logs
 cp config.example.yaml config/config.yaml && chmod 600 config/config.yaml
 docker compose up -d
-curl -fsS http://127.0.0.1:6746/ready
+curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:6746/ready
 ```
 
-### Option 2: Pre-built Static Binary (Linux `systemd`)
+The [Compose example](https://docs.nsim.cc/en/guides/deploy/install-docker/) uses host networking for interface binding and mounts all of `/dev` to discover new nodes after hot-plugging. **Persist the entire `/app/data` directory on local storage.** Saving just the database loses `data/secrets/master.key` and makes encrypted credentials unreadable. NFS and SMB are unsupported.
 
-Download the matching binary, companion files and `SHA256SUMS` from the same [GitHub release](https://github.com/nsim-project/nsim-release/releases). Put them in one directory and verify the files first.
+### Native installation
 
-```bash
-sha256sum -c --ignore-missing SHA256SUMS
-```
+Download the binary for your architecture from [Releases](https://github.com/nsim-project/nsim-release/releases) and verify it against the matching `SHA256SUMS`. Binary filenames include the `v` prefix, as in `nsim_v<version>_linux_amd64`.
 
-Check that the line for **your binary** says `OK` before installing. This example uses amd64. Substitute the filename for your architecture.
-
-```bash
-sudo install -d -m 0755 /opt/nsim
-sudo install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
-sudo install -m 0755 nsim_v0.0.7_linux_amd64 /opt/nsim/nsim
-sudo install -m 0600 config.example.yaml /opt/nsim/config/config.yaml
-sudo install -m 0644 nsim.service /etc/systemd/system/nsim.service
-sudo systemctl daemon-reload && sudo systemctl enable --now nsim
-curl -fsS http://127.0.0.1:6746/ready
-```
-
-### Option 3: Windows Desktop Tray / Windows Service
-
-Download `nsim_v0.0.7_windows_<arch>.exe` (`amd64`, `arm64`, or `386`; pure Go single binary with no console window) and `SHA256SUMS` from [GitHub Releases](https://github.com/nsim-project/nsim-release/releases), and verify the SHA-256 hash. Place it in the user-private folder **`%LOCALAPPDATA%\nSIM\nsim.exe`** and double-click to start:
-
-- Runs in the Windows system tray and automatically opens `http://127.0.0.1:6746` for initial setup.
-- Right-click the tray icon to open the Web UI, toggle start-on-login or automatic updates, check for updates, open data/log folders, or exit.
-- See the [Windows Installation Guide](https://docs.nsim.cc/en/guides/deploy/install-windows/) for NTFS ACL rules and Windows Service (SCM) deployment.
-
-Wait until `/ready` reports `status=ok`, then open `http://<host>:6746` to complete setup. See the [HTTPS reverse proxy guide](https://docs.nsim.cc/en/guides/deploy/https-reverse-proxy/) for browser calling, Web Push and QR scanning.
-
-## Upgrading from v0.0.6
-
-**One-time manual upgrade note:** Native instances previously upgraded **in-app** onto **v0.0.5 or v0.0.6** retain historical `to_version` in `data/update-state.json` and cannot self-update via the old binary—perform a **one-time manual binary replacement** (or update your Docker image to `0.0.7` / `latest`). Fresh/manual v0.0.6 or v0.0.5 installs and managed v0.0.4 / v0.0.3 installs can upgrade directly via **Settings → About → Software Update** (retaining a local rollback point for at most 7 days after healthy commit). Installations still on v0.0.2 or v0.0.1 must upgrade manually once. **Manual binary or container image upgrades do not create a built-in rollback point.**
-
-1. Record the current binary or image version, export an [encrypted backup](https://docs.nsim.cc/en/guides/deploy/backup-restore/) while running, and check free disk space. Wait for active calls, messaging, proxy transfers and SIM switches to finish; for an offline copy, stop the service first before copying `config` and all of `data` (including `data/secrets/master.key`)—do not copy SQLite files while nSIM is running.
-2. For native instances previously upgraded in-app onto v0.0.5 / v0.0.6 (or any manual upgrade), verify `nsim_v0.0.7_*` against `SHA256SUMS` before replacing your actual executable (exit the Windows tray app or stop the service first). For Docker Compose, pin `ghcr.io/nsim-project/nsim:0.0.7` (or `latest`) and run `docker compose pull && docker compose up -d`. Fresh/manual v0.0.6 or v0.0.5 installs and managed v0.0.4 / v0.0.3 hosts can install directly from **Settings → About → Software Update**. Existing `config.yaml` and `EULA.md` remain fully compatible with v0.0.6 (if jumping across older versions, review the intermediate upgrade notes as well).
-3. **Database migration and rollback compatibility.** Data format generation remains **`1`**. **`v0.0.6 → v0.0.7` requires zero database migration (`85 → 85`)**. Direct upgrades from older versions apply intermediate migrations in order (`84 → 85` from v0.0.5, `83 → 85` from v0.0.4, `78 → 85` from v0.0.3/v0.0.2, `75 → 85` from v0.0.1); v0.0.5 and earlier cannot open schema 85 without restoring a pre-upgrade DB snapshot.
-4. `/ready` may return 503 during startup and 200 with `maintenance` during handoff. Wait for `status=ok`, then verify version (`v0.0.7`), master key, active devices, and a clean Check for Updates in **Settings → About → Software Update**.
-
-See the [upgrade and rollback guide](https://docs.nsim.cc/en/guides/deploy/upgrade/) and [release notes](https://docs.nsim.cc/en/reference/release-notes/).
-
----
-
-## Supported Platforms
-
-Pre-built static binaries cover eight Linux architectures and three Windows architectures; container images cover seven Linux architectures. Check release assets and published images for availability.
-
-| Tier | Platform & Architectures | Container Image (`ghcr.io/nsim-project/nsim`) | Notes |
-| --- | --- | --- | --- |
-| **Tier-1 (Primary)** | Linux `amd64`, `arm64` | Supported | Primary production targets |
-| **Tier-1 (Windows Desktop / Service)** | Windows `amd64`, `arm64`, `386` | Not built | Pure Go no-console static binary (UPX skipped) with native system tray and SCM service support; `386` is Tier-2 experimental and disables Feishu; host-side VoLTE is Linux-only (Windows preserves native modem IMS/VoLTE) |
-| **Tier-2 (Experimental)** | Linux `armv7`, `armv6`, `386`, `riscv64`, `ppc64le` | Supported | Cross-compiled & smoke-tested; 32-bit disables Feishu; the pure Go Linux UAPI implementation uses architecture-specific ioctl codes and fixes the `ppc64le` ABI. Native ALSA calls await hardware verification |
-| **Tier-2 (Binary Only)** | Linux `loong64` | Not built | Uncompressed static binary only (pinned Alpine base lacks `loong64`) |
-
----
-
-## Security & Support
-
-- **Security Vulnerabilities**: Do not disclose security issues in public issues. Report privately via [GitHub Private Vulnerability Reporting](https://github.com/nsim-project/nsim-release/security/advisories/new) (see [`SECURITY.md`](SECURITY.md)).
-- **Bug reports**. Under **Settings → Feedback & Logs**, choose **GitHub Encrypted**. The UI displays 20 MB. The enforced limit is 20 MiB. Confirm that the bundle was redacted locally and the inner archive was encrypted before attaching it to a [GitHub issue](https://github.com/nsim-project/nsim-release/issues/new/choose). Keep **Local Plaintext** exports, raw flight records, configuration, keys and rollback snapshots private.
-- **Documentation & Community**:
-  - User Documentation: <https://docs.nsim.cc> ([Docs Repository](https://github.com/nsim-project/nsim-docs))
-  - Interactive Preview (in-browser simulation): <https://preview.nsim.cc>
-  - Telegram Community: <https://t.me/nSIMGroup> · Channel: <https://t.me/nSIMcc>
-
----
-
-## Repository Contents
-
-| Path | Description |
+| Platform | Launch |
 | --- | --- |
-| [`config/config.example.yaml`](config/config.example.yaml) | Complete configuration template with inline documentation |
-| [`deploy/docker/docker-compose.yml`](deploy/docker/docker-compose.yml) | Production-ready Docker Compose example |
-| [`deploy/systemd/nsim.service`](deploy/systemd/nsim.service) | Hardened Linux `systemd` service unit |
-| [`deploy/logrotate/nsim`](deploy/logrotate/nsim) | Logrotate configuration for redirected stdout deployments |
-| [`deploy/udev/60-nsim-modem-autosuspend.rules`](deploy/udev/60-nsim-modem-autosuspend.rules) | Optional host `udev` rules disable USB autosuspend for matching modems and standard CCID readers. The reader rule excludes vendor-specific interface classes. |
-| [`Dockerfile.release`](Dockerfile.release) & [`tools/pcsc-runtime/`](tools/pcsc-runtime/build.sh) | Multi-arch container image definition and open-source PC/SC runtime build scripts |
-| [`.github/workflows/publish-image.yml`](.github/workflows/publish-image.yml) | Automated GHCR multi-arch build workflow triggered on release publication |
-| [`SECURITY.md`](SECURITY.md) | Security disclosure policy and diagnostic bundle privacy model |
-| [`EULA.md`](EULA.md) / [`LICENSE`](LICENSE) / [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt) | Software license terms and third-party open-source attributions |
+| [Linux](https://docs.nsim.cc/en/guides/deploy/install-binary/) | Rename the binary to `nsim` and follow the guide to configure the [systemd service](deploy/systemd/nsim.service). |
+| [Windows](https://docs.nsim.cc/en/guides/deploy/install-windows/) | Save as `%LOCALAPPDATA%\nSIM\nsim.exe` and double-click for tray mode, or register an SCM service. |
+| [macOS](https://docs.nsim.cc/en/guides/deploy/try-on-mac/) | Launch the standalone binary to access nSIM from the menu bar. Current macOS releases are **not yet signed or notarized**. If you need Linux drivers, use OrbStack to pass USB devices through to a Linux container. |
 
----
+Wait for [`/ready`](http://127.0.0.1:6746/ready) to report `status=ok`. Open [http://127.0.0.1:6746](http://127.0.0.1:6746) to accept the EULA and set the administrator password. Use an [HTTPS reverse proxy](https://docs.nsim.cc/en/guides/deploy/https-reverse-proxy/) for remote microphone, camera scanning and Web Push access. Avoid exposing the management port directly to the internet.
 
-## License & Disclaimer
+**Future upgrades** · Managed native installations support in-app updates with two layers of Ed25519 verification, an offline rehearsal and an external watchdog that rolls back a failed 120-second trial. In-place replacement is disabled for macOS `.app` bundles. Upgrade containers by replacing the image. Manual binary and image replacements create no built-in rollback point.
 
-nSIM is proprietary software provided **free of charge** for personal, household, and internal organizational use (including commercial internal use), without source code redistribution or hosted/resold service rights. See [`LICENSE`](LICENSE) and [`EULA.md`](EULA.md) for the complete bilingual terms, and [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt) for third-party open-source notices.
+## Supported platforms
 
-nSIM is an independent project and is not affiliated with or endorsed by Quectel, Qualcomm, or any telecom carrier. Users are responsible for complying with local laws and carrier terms. Do not rely on nSIM as the sole means of emergency communication.
+There are 13 native build targets. The multi-architecture GHCR image covers seven Linux targets. Hardware testing varies by configuration.
+
+| Platform | Native architectures | GHCR | Notes |
+| --- | --- | --- | --- |
+| Linux Tier-1 | `amd64`, `arm64` | Both | Primary targets. `arm64` skips UPX |
+| Linux Tier-2 | `armv7`, `armv6`, `386`, `riscv64`, `ppc64le`, `loong64` | First five | `loong64` is an uncompressed binary with build-only validation. Feishu is disabled on the first three |
+| Windows | Tier-1 `amd64`, `arm64` and Tier-2 `386` | None | Single pure Go executable, no console window or UPX. `386` is experimental and disables Feishu |
+| macOS 13+ | Apple Silicon (`arm64`), Intel (`amd64`) | None | Hardware tests with a Quectel EC20 verified userspace USB QMI/QMAP via IOKit, active probing and CoreAudio device matching. PC/SC was also verified with a physical card reader. |
+
+## Security, privacy and support
+
+- **Data protection** · Sensitive database columns use AES-256-GCM. Backups support `age` encryption. nSIM retrieves carrier settings and icons by PLMN from `carrier.nsim.cc` on demand, verifying the Ed25519-signed manifest and file hashes. These requests exclude IMSI, ICCID, GID and SPN.
+- **Troubleshooting** · The flight recorder captures incident context. In **Settings › Feedback & Logs**, select **GitHub Encrypted** to export a bundle (20 MiB limit) redacted locally and encrypted with `age`. Review it before attaching it to an [issue](https://github.com/nsim-project/nsim-release/issues/new/choose). Never upload plaintext inspection bundles, raw captures, configuration, master keys or rollback snapshots.
+- **Vulnerabilities** · Follow [SECURITY.md](SECURITY.md) and [report privately](https://github.com/nsim-project/nsim-release/security/advisories/new).
+
+## Release repository files
+
+| Files | Purpose |
+| --- | --- |
+| [config/config.example.yaml](config/config.example.yaml) and [deploy/](deploy/) | Sample configuration, Compose, systemd, log rotation and udev rules |
+| [Dockerfile.release](Dockerfile.release) and [tools/pcsc-runtime/](tools/pcsc-runtime/) | Package release binaries and build the open-source PC/SC runtime |
+| [.github/workflows/publish-image.yml](.github/workflows/publish-image.yml) | Verify release files and publish multi-architecture images |
+
+## License and disclaimer
+
+nSIM is proprietary, closed-source software. Personal, household and internal organizational use is free, including internal commercial use. Redistribution is prohibited. Hosting or operating the service for others requires written permission. See [LICENSE](LICENSE), the [EULA](EULA.md) and [third-party notices](THIRD_PARTY_NOTICES.txt).
+
+nSIM is an independent project with no official affiliation to modem vendors or carriers. The software is provided as is. **Emergency calls are not guaranteed. Keep another means of emergency communication available.** You are responsible for local laws, carrier terms, recording consent and all network and third-party service charges.

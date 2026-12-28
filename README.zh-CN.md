@@ -1,213 +1,184 @@
 <div align="center">
-  <a href="https://docs.nsim.cc">
-    <img src="docs/assets/logo.svg" alt="nSIM Logo" width="88" height="88" />
-  </a>
-
+  <a href="https://docs.nsim.cc/"><img src="docs/assets/logo.svg" alt="nSIM" width="88" height="88" /></a>
   <h1>nSIM</h1>
-
+  <p><strong>把 4G/5G 蜂窝模组与 USB SIM 读卡器接入自有主机，用一个轻量程序收发短信和彩信、拨打 VoWiFi / VoLTE 电话、管理 eSIM、按卡代理与自动化保号。</strong></p>
   <p>
-    <strong>面向 4G / 5G 蜂窝模组与 USB SIM 读卡器的自托管综合管理、VoWiFi / VoLTE 通话、eSIM 与按卡代理平台。</strong>
+    <a href="https://github.com/nsim-project/nsim-release/releases/latest"><img src="https://img.shields.io/github/v/release/nsim-project/nsim-release?style=flat-square&amp;logo=github&amp;label=release&amp;color=0058c8" alt="Latest Release" /></a>
+    <a href="https://github.com/orgs/nsim-project/packages/container/package/nsim"><img src="https://img.shields.io/badge/ghcr.io-nsim--project%2Fnsim-2496ED?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="GHCR Image" /></a>
+    <a href="https://github.com/nsim-project/nsim-release/actions/workflows/publish-image.yml"><img src="https://img.shields.io/github/actions/workflow/status/nsim-project/nsim-release/publish-image.yml?style=flat-square&amp;label=image%20build" alt="Image Build" /></a>
+    <a href="https://preview.nsim.cc"><img src="https://img.shields.io/badge/demo-preview.nsim.cc-0ea5e9?style=flat-square" alt="Live Demo" /></a>
+    <a href="https://docs.nsim.cc/"><img src="https://img.shields.io/badge/docs-nSIM-0058c8?style=flat-square" alt="Documentation" /></a>
+    <a href="EULA.md"><img src="https://img.shields.io/badge/license-Freeware%20EULA-555555?style=flat-square" alt="License" /></a>
   </p>
-
-  <p>
-    <a href="https://github.com/nsim-project/nsim-release/releases/latest"><img src="https://img.shields.io/github/v/release/nsim-project/nsim-release?style=flat-square&logo=github&label=release&color=0058c8" alt="最新版本" /></a>
-    <a href="https://github.com/orgs/nsim-project/packages/container/package/nsim"><img src="https://img.shields.io/badge/ghcr.io-nsim--project%2Fnsim-2496ED?style=flat-square&logo=docker&logoColor=white" alt="GHCR 镜像" /></a>
-    <a href="https://github.com/nsim-project/nsim-release/actions/workflows/publish-image.yml"><img src="https://img.shields.io/github/actions/workflow/status/nsim-project/nsim-release/publish-image.yml?style=flat-square&label=image%20build" alt="镜像构建状态" /></a>
-    <a href="https://preview.nsim.cc"><img src="https://img.shields.io/badge/demo-preview.nsim.cc-0ea5e9?style=flat-square" alt="在线体验" /></a>
-    <a href="https://docs.nsim.cc"><img src="https://img.shields.io/badge/docs-docs.nsim.cc-0058c8?style=flat-square" alt="使用文档" /></a>
-    <a href="https://t.me/nSIMGroup"><img src="https://img.shields.io/badge/telegram-%E4%BA%A4%E6%B5%81%E7%BE%A4-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram 交流群" /></a>
-    <a href="EULA.md"><img src="https://img.shields.io/badge/license-Freeware%20EULA-555555?style=flat-square" alt="许可条款" /></a>
-  </p>
-
-  <p>
-    <a href="https://preview.nsim.cc">在线体验</a> ·
-    <a href="https://docs.nsim.cc">使用文档</a> ·
-    <a href="https://github.com/nsim-project/nsim-release/releases">下载发布物</a> ·
-    <a href="https://github.com/nsim-project/nsim-release/issues/new/choose">问题反馈</a> ·
-    <a href="https://t.me/nSIMcc">公告频道</a>
-  </p>
-
-  <p>
-    <a href="README.md">English</a> | <strong>简体中文</strong>
-  </p>
+  <p><a href="https://preview.nsim.cc">在线体验</a> · <a href="https://docs.nsim.cc/">使用文档</a> · <a href="https://github.com/nsim-project/nsim-release/releases">下载发布物</a> · <a href="https://github.com/nsim-project/nsim-release/issues/new/choose">问题反馈</a> · <a href="https://t.me/nSIMGroup">Telegram 交流群</a> · <a href="https://t.me/nSIMcc">公告频道</a></p>
+  <p><a href="README.md">English</a> | <strong>简体中文</strong></p>
 </div>
-
-<br />
 
 <p align="center">
   <a href="https://preview.nsim.cc">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pc-dashboard-dark.webp" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/pc-dashboard.webp" />
-      <img alt="nSIM 控制台总览" src="docs/screenshots/pc-dashboard.webp" width="92%" />
+      <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pc-devices-dark.webp" />
+      <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/pc-devices.webp" />
+      <img alt="nSIM 设备主控与实时流量" src="docs/screenshots/pc-devices.webp" width="92%" />
     </picture>
   </a>
 </p>
 
----
+内嵌 Web 界面适配桌面和手机，支持中英文、深浅色主题与 PWA 安装。数据存入本地 SQLite，无需另装数据库。在线体验在浏览器内模拟设备，不连接真卡。
 
-**nSIM** 将多模组硬件编排、USB CCID / PC-SC 读卡器、按卡严格隔离的 SOCKS5 / HTTP 代理、短信/彩信/USSD 消息中心、主机侧 VoWiFi / VoLTE 通话、eSIM 全生命周期管理与自动化引擎整合进**单个静态链接二进制**中，并内嵌一套现代化的响应式 Web 管理界面。
-
-> **二进制发行仓库**提供官方预编译程序、多架构容器打包文件、配置模板和问题跟踪。nSIM 为闭源软件。Release 发布后，GitHub Actions 校验发行二进制的 `SHA256SUMS`，再构建并推送 GHCR 镜像。
-
-**v0.0.7** 为自动更新系统关键热修与全量可靠性加固版本：修复多跳应用内更新被历史 `to_version` 误抹成「已是最新版本」而自锁的问题，消除回滚重试与预检自锁，将启动期整库 `VACUUM` 推迟至 120 秒试运行健康提交之后（配套 Windows 330 秒守护宽限与软链旧版二进制自动回收），新增已撤回版本警示、多语言结构化错误码与更新/回滚/备份恢复维护态隔离，支持跨代阶梯版本手动安装，并全面加固更新下载 HTTPS/SSRF、自检 TOCTOU 防护与发布通道双槽签验；相对 v0.0.6 **零数据库迁移（`85 → 85`）**、无配置与许可条款变更（仅含向后兼容的更新状态与错误码 OpenAPI 增量细化）。**曾通过应用内更新升至 v0.0.5 或 v0.0.6 的原生实例需一次性手动替换二进制（或更新 Docker 镜像）。**已有安装请先看[从 v0.0.6 升级](#从-v006-升级)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
+> 这里是 nSIM **官方二进制与容器镜像发行仓库**。nSIM 为专有软件，个人、家庭与组织内部可免费使用。GitHub Actions 对照 `SHA256SUMS` 校验二进制后构建 GHCR 多架构镜像。
+> 查看[版本更新日志](https://docs.nsim.cc/reference/release-notes/)与[升级指南](https://docs.nsim.cc/guides/deploy/upgrade/)。
 
 <details>
-<summary><strong>更多界面截图（桌面端 / 手机端 / 深色模式）</strong></summary>
-<br />
+<summary><strong>展开更多界面截图 · 语音拨号、VoWiFi 诊断、短信、通话转写、代理、自动化与手机界面</strong></summary>
 
 **桌面端**
+
 <table>
 <tr>
-  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-devices.webp"><img src="docs/screenshots/pc-devices.webp" alt="设备管理" width="100%" /></a><br /><sub>设备与硬件编排</sub></td>
-  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-sms.webp"><img src="docs/screenshots/pc-sms.webp" alt="短信会话" width="100%" /></a><br /><sub>短信与会话中心</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-voice.webp"><img src="docs/screenshots/pc-voice.webp" alt="语音 · 拨号" width="100%"></a><br><sub>语音 · 拨号</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-vowifi-diag.webp"><img src="docs/screenshots/pc-vowifi-diag.webp" alt="VoWiFi 5 步状态诊断" width="100%"></a><br><sub>VoWiFi 5 步状态诊断</sub></td>
 </tr>
 <tr>
-  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-voice.webp"><img src="docs/screenshots/pc-voice.webp" alt="语音拨号" width="100%" /></a><br /><sub>语音与浏览器软电话</sub></td>
-  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-proxy.webp"><img src="docs/screenshots/pc-proxy.webp" alt="代理出口" width="100%" /></a><br /><sub>按卡代理与出口选路</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-sms.webp"><img src="docs/screenshots/pc-sms.webp" alt="短信、彩信与会话中心" width="100%"></a><br><sub>短信、彩信与会话中心</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-voice-records.webp"><img src="docs/screenshots/pc-voice-records.webp" alt="通话记录、录音与文字转写" width="100%"></a><br><sub>通话记录、录音与文字转写</sub></td>
 </tr>
 <tr>
-  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-settings.webp"><img src="docs/screenshots/pc-settings.webp" alt="系统设置" width="100%" /></a><br /><sub>系统设置</sub></td>
-  <td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-diagnostics.webp"><img src="docs/screenshots/pc-diagnostics.webp" alt="诊断日志" width="100%" /></a><br /><sub>现场记录与诊断</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-proxy-inbound.webp"><img src="docs/screenshots/pc-proxy-inbound.webp" alt="按卡入站代理（SOCKS5 / HTTP）" width="100%"></a><br><sub>按卡入站代理（SOCKS5 / HTTP）</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-proxy-egress.webp"><img src="docs/screenshots/pc-proxy-egress.webp" alt="VoWiFi 出站选路与节点" width="100%"></a><br><sub>VoWiFi 出站选路与节点</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-automation.webp"><img src="docs/screenshots/pc-automation.webp" alt="保号与定时自动化" width="100%"></a><br><sub>保号与定时自动化</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/screenshots/pc-notify-rules.webp"><img src="docs/screenshots/pc-notify-rules.webp" alt="多渠道通知与转发规则" width="100%"></a><br><sub>多渠道通知与转发规则</sub></td>
 </tr>
 </table>
 
-**手机端与深色模式**
+**手机端**
+
 <table>
 <tr>
-  <td width="33%" align="center" valign="top"><a href="docs/screenshots/mobile-dashboard.webp"><img src="docs/screenshots/mobile-dashboard.webp" alt="手机端总览" width="100%" /></a><br /><sub>总览</sub></td>
-  <td width="33%" align="center" valign="top"><a href="docs/screenshots/mobile-incoming-call.webp"><img src="docs/screenshots/mobile-incoming-call.webp" alt="VoWiFi 来电" width="100%" /></a><br /><sub>VoWiFi 来电</sub></td>
-  <td width="33%" align="center" valign="top"><a href="docs/screenshots/mobile-sms-thread-dark.webp"><img src="docs/screenshots/mobile-sms-thread-dark.webp" alt="深色模式会话" width="100%" /></a><br /><sub>会话详情（深色）</sub></td>
-</tr>
-<tr>
-  <td width="33%" align="center" valign="top"><a href="docs/screenshots/mobile-devices.webp"><img src="docs/screenshots/mobile-devices.webp" alt="手机端设备" width="100%" /></a><br /><sub>设备</sub></td>
-  <td width="33%" align="center" valign="top"><a href="docs/screenshots/mobile-voice.webp"><img src="docs/screenshots/mobile-voice.webp" alt="手机端拨号" width="100%" /></a><br /><sub>拨号</sub></td>
-  <td width="33%" align="center" valign="top"><a href="docs/screenshots/mobile-proxy.webp"><img src="docs/screenshots/mobile-proxy.webp" alt="手机端代理" width="100%" /></a><br /><sub>代理</sub></td>
+<td width="25%" align="center" valign="top"><a href="docs/screenshots/mobile-devices.webp"><img src="docs/screenshots/mobile-devices.webp" alt="手机端设备列表" width="100%"></a><br><sub>手机端设备列表</sub></td>
+<td width="25%" align="center" valign="top"><a href="docs/screenshots/mobile-incoming-call.webp"><img src="docs/screenshots/mobile-incoming-call.webp" alt="浏览器来电接听" width="100%"></a><br><sub>浏览器来电接听</sub></td>
+<td width="25%" align="center" valign="top"><a href="docs/screenshots/mobile-sms-thread-dark.webp"><img src="docs/screenshots/mobile-sms-thread-dark.webp" alt="手机端短信会话（深色）" width="100%"></a><br><sub>手机端短信会话（深色）</sub></td>
+<td width="25%" align="center" valign="top"><a href="docs/screenshots/mobile-esim.webp"><img src="docs/screenshots/mobile-esim.webp" alt="手机端 eSIM 管理" width="100%"></a><br><sub>手机端 eSIM 管理</sub></td>
 </tr>
 </table>
+
+<p align="center"><sub><em>所有截图均使用本地离线演示的合成数据，不代表真实运营商网络连通性。</em></sub></p>
 
 </details>
 
----
+## 硬件怎么选
 
-## 核心特性
+只需管理 eSIM 或通过现有网络打 VoWiFi 电话，可先看读卡器。需要蜂窝数据出口或主机侧 VoLTE 时，再按下表选模组。
 
-| 模块 | 能力摘要 |
-| --- | --- |
-| **模组与读卡器** | 支持高通 4G / 5G 模组（Quectel EC20/EC25/EG25/EM20/RM5xx 等）USB / PCIe MHI 热插拔、AT / QMI / MBIM、原生 USB CCID、独占 PC/SC 与分级自愈。`./nsim probe` 只读探测，输出已脱敏。 |
-| **[对外终端身份](https://docs.nsim.cc/guides/devices/terminal-identity/)** | 全局可选 Apple、Samsung、Google 三品牌 34 款机型，默认 iPhone 18 Pro Max。模组和读卡器可单独选机型或填通过 Luhn 校验的自有 15 位备用 IMEI。SIP User-Agent 按品牌匹配，已有会话重连后生效。机型目录仅用于协议身份，硬件兼容性见[支持列表](https://docs.nsim.cc/reference/supported-modems/)。 |
-| **按卡隔离代理** | SOCKS5 / HTTP 入站代理通过 `SO_BINDTODEVICE` 绑定模组网卡，DNS 查询也经该网卡发出，支持账期额度和提醒。VoWiFi 出口单独配置。支持手动或定时换 IP，繁忙时自动重拨可能延后，只有同一地址族的公网地址发生变化才确认换 IP 成功。 |
-| **短信、彩信与通知** | 按可用性从 VoWiFi、主机侧 VoLTE 和蜂窝通道收发短信。支持未读筛选、全文定位、多字符集彩信、多轮 USSD、黄页与拦截，可按规则转发到 12 种渠道：Telegram、飞书、QQ、企业微信智能机器人、钉钉、Discord、Slack、Webhook、Bark、邮件、PushPlus 和浏览器推送。 |
-| **[短信翻译](https://docs.nsim.cc/guides/sms/translate-sms/)** | 可翻译或重译单条短信，也可自动翻译新收短信。推送可选原文、中文、英文或双文对照，失败或超时回退原文。**翻译会把正文交给配置的 AI 服务，可能产生费用。** 即使关闭收信自动翻译，选择译文推送仍可能外发正文。 |
-| **VoWiFi / VoLTE 与通话** | 主机侧 IMS（VoWiFi 隧道与 QMAP VoLTE）、XCAP/Ut 补充业务、浏览器 WebRTC 通话、USB 声卡和 SIP 网关。按卡显示注册状态及不可拨原因。可选录音、实时 AI 转写与字幕翻译。录音和信箱留言不会同时播放，网关按当前协商结果处理保持、恢复与按键。 |
-| **eSIM 与自动化** | 支持扫码或激活码下载、SM-DS 发现、切换、重命名、删除和通知管理，另有 STK 与 SIM OTA。切换结果未明时先核对在用 Profile。支持 Cron、固定间隔、收信或设备事件触发，同周期重试可保留已受理步骤的进度，未能切回原卡时告警。 |
-| **[保号计时](https://docs.nsim.cc/reference/automation/)** | 固定间隔任务可按成功外发短信或已接通外呼的实际时间顺延，也可手动或由其他自动化重置。顺延不保证扣费或续期，不能替代运营商要求的充值。 |
-| **隐私与授权** | 默认不发送遥测。单一管理员，API Key 有 19 项可选细分权限，另有完整管理权限 `admin`（共 20 项）。`system:update` 与 `system:write` 相互独立。`sms:write` 可调用外部翻译，`device:read` 可读对外 IMEI。库内敏感凭据以 AES-256-GCM 加密，备份使用 `age` 加密。 |
+| 接入方式 | SIM / eSIM | VoWiFi | 蜂窝数据代理 | 主机侧 VoLTE | 模组原生语音 |
+| --- | --- | --- | --- | --- | --- |
+| PC/SC 独占或原生 USB CCID 读卡器 | SIM 访问、eUICC 管理 | 需支持卡鉴权 | 无 | 无 | 无 |
+| 纯 AT 模组 | eSIM 需固件开放 APDU | 取决于卡接口 | 通常仅绑定已就绪的 ECM / RNDIS 等网卡 | 无 | 需 ATD 与声卡 |
+| 通用 MBIM（含 PCIe MHI） | eSIM 需 UICC 访问 | 需 UICC 或鉴权服务 | 受管拨号 | 通用路径不支持 | 需 AT 旁路与声卡 |
+| 高通 QMI + QMAP | 通过 UIM 访问 | 支持卡鉴权时可用 | 受管拨号 | 需独立 IMS PDN | QMI VOICE 或 ATD，配合 UAC |
 
----
+Quectel EC20 有真机记录。EC25、EG25 等应逐一核对[模组与固件](https://docs.nsim.cc/reference/supported-modems/)及[平台限制](https://docs.nsim.cc/reference/platform-support/)。eSIM 需要 eUICC，IMS 服务还取决于运营商授权。**通用 MBIM 开启 VoWiFi 不会自动关闭蜂窝射频，漫游时可能产生费用。**
+
+`./nsim probe` 默认被动只读探测，输出已脱敏（分享前请核对）。AT、QMI、MBIM 是平等的控制面，可按设备能力在运行时切换，切换可能短暂断线。QMI 使用上游 `wwan-go`。Linux 内核模式仍优先使用 `qmi-proxy`，用户态 USB QMI/QMAP 无需它。跨平台用户态 QMAP VoLTE 属实验性能力。
+
+## 核心能力
+
+### 同时查看多张卡
+
+桌面和手机都使用设备列表与详情页。列表汇总各设备状态，显示运营商图标和名称。打开设备详情可查看实时流量和 VoWiFi 连接稳定性。你可以逐台选择接管或忽略。nSIM 会在 USB 热插拔后重新发现设备，掉线时分级自愈。Windows 的 WinUSB 引导按接口绑定，保护声卡和系统移动宽带接口。
+
+### 收发消息与分发通知
+
+- 短信可按 VoWiFi → 主机侧 VoLTE → 蜂窝自动选路。支持会话搜索、多字符集彩信、多轮 USSD、本地黄页与拦截箱。
+- [12 种通知渠道](https://docs.nsim.cc/reference/notification-channels/)可分发 **10 类内容**，支持按规则转发短信与持久化重试。**Telegram、飞书、QQ、企业微信智能机器人、钉钉、Discord、Slack** 支持交互指令（32 位构建禁用飞书）。Webhook、Bark、Email、PushPlus、Web Push 仅单向推送。
+
+### 在浏览器或 SIP 客户端通话
+
+- 内建主机侧 IMS 协议栈处理 VoWiFi 的 SWu 隧道、主机侧 VoLTE 与 XCAP/Ut 补充业务。**VoWiFi 5 步诊断**从运行状态推导 ePDG DNS → Fake-IP → UDP 500/4500 → IKEv2 EAP-AKA → IPsec/SIP 各阶段的结果，不主动扫描。
+- 浏览器通过 WebRTC 通话，使用 G.722 / G.711 与 DTMF。IMS 侧支持 AMR-WB / AMR / G.711。外置 `evs-codec` 默认关闭，同意专利条款后可按需下载。模组原生语音可通过 ALSA / WASAPI / CoreAudio 接入。
+- 内建 SIP 网关默认关闭，可接入 Linphone。通过 `NSIM_SIPGW_PBX_CONFIG` 可选配 PBX 中继、推送唤醒与本地留言机。全局或按设备设置的[对外终端身份](https://docs.nsim.cc/guides/devices/terminal-identity/)仅用于协议标识，不代表硬件兼容性。
+- 可选通话录音、AI 实时转写与字幕翻译、[AI 短信翻译](https://docs.nsim.cc/guides/sms/translate-sms/)与译文推送。**启用相应 AI 功能会将音频、转写文本或短信正文发送到所配 AI 服务，可能产生费用。**
+
+### 分开配置按卡代理和 VoWiFi 出口
+
+- **入站 SOCKS5 / HTTP** 按卡绑定蜂窝出口。Linux 内核使用 `SO_BINDTODEVICE`，Windows 使用 `IP_UNICAST_IF` / `IPV6_UNICAST_IF`，用户态走 `cellstack`。`bounddns` 让 DNS 查询也从同一张卡发出。
+- 可设账期流量额度与提醒。手动或定时换 IP 会断线重拨并中断该设备的现有连接，只有同一地址族的公网 IP 变化才确认成功。
+- **VoWiFi 出站**按「卡 > 国家 > 默认」独立选路。支持 UDP 的纯 SOCKS5 节点可直拨，其他受支持节点交给按需下载的 `sing-box` 托管。
+
+### 管理 eSIM 与安排保号任务
+
+本地 LPA 可扫码或输入激活码下载 Profile，通过 SM-DS 发现待下载配置，并可启停、重命名或删除 Profile。另支持 STK 与 SIM OTA。
+
+[自动化](https://docs.nsim.cc/reference/automation/)支持手动、Cron、固定间隔、入站短信、设备事件五种触发，可组合发短信、等回复、USSD、呼叫、换 IP、切换 Profile 和重置周期。固定间隔保号任务可在短信成功发出或外呼接通后顺延，不保证运营商扣费或续期。
+
+> **实验性功能** · MMTEL 补全、RTT、VoWiFi 视频、RCS 默认关闭，VVM 需主动激活或查询。这些扩展尚未经过全面现网验证。GSMA TS.43 ODSA 仅有部分现网资格校验记录，pSIM 转 eSIM 与跨设备转移均未完成真实运营商全链路验证。
+
+### 通过 API 与 MCP 集成
+
+单一管理员可启用两步验证，另有 [20 项 API Key 权限](https://docs.nsim.cc/reference/api-scopes/)（19 个细分 scope 加 `admin`）。`system:update` 与 `system:write` 独立。危险操作有 `X-NSIM-Confirm` 确认机制，支持幂等键 `Idempotency-Key` 与操作审计。
+
+通过 Streamable HTTP（`POST /api/mcp`）接入内建 MCP 服务，接入说明见实例的 `/llms.txt`。MCP 仅接受 API Key，六档权限 Profile 均受密钥 scope 和设备白名单限制。
 
 ## 快速开始
 
-> 以下命令仅用于新装。已有安装请按[升级步骤](#从-v006-升级)操作，避免覆盖配置。Linux 主机请先停用 `ModemManager` 或将目标模组排除，避免争用串口和控制口。可用 `./nsim probe` 检查设备与驱动。
+> **以下步骤仅用于新装。** 已有实例请先[导出加密备份](https://docs.nsim.cc/guides/deploy/backup-restore/)，再查阅[升级与回退指南](https://docs.nsim.cc/guides/deploy/upgrade/)和[更新日志](https://docs.nsim.cc/reference/release-notes/)。Linux 上先停用 ModemManager 或将目标模组排除在其管理范围外。
 
-### 方式一：Docker Compose（Linux 推荐）
+### Docker Compose（推荐用于 Linux）
 
-将 [`docker-compose.yml`](deploy/docker/docker-compose.yml) 与 [`config.example.yaml`](config/config.example.yaml) 放入空目录。请把整个 `/app/data` 持久化到本地磁盘，保留 `data/secrets/master.key`。只挂载数据库文件会遗漏主密钥，数据目录不支持 NFS / SMB。
+从[同一发行版](https://github.com/nsim-project/nsim-release/releases)取 [docker-compose.yml](deploy/docker/docker-compose.yml) 和 [config.example.yaml](config/config.example.yaml)，对照 `SHA256SUMS` 校验后放入空目录。将 `<version>` 替换为以点分隔的版本号，在 `.env` 固定 `NSIM_IMAGE=ghcr.io/nsim-project/nsim:<version>`，镜像标签不带 `v`。
 
-Compose 默认使用 `ghcr.io/nsim-project/nsim:latest`。要固定版本，先在 Compose 目录的 `.env` 中设置 `NSIM_IMAGE=ghcr.io/nsim-project/nsim:0.0.7`。镜像标签不带 `v`，请等相应平台的镜像构建完成后再启动。
-
-```bash
+```sh
 mkdir -p config data logs
 cp config.example.yaml config/config.yaml && chmod 600 config/config.yaml
 docker compose up -d
-curl -fsS http://127.0.0.1:6746/ready
+curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:6746/ready
 ```
 
-### 方式二：预编译静态二进制（Linux `systemd`）
+[Compose 示例](https://docs.nsim.cc/guides/deploy/install-docker/)使用宿主网络绑定网卡，挂载整个 `/dev` 以发现热插拔后的新节点。**将整个 `/app/data` 持久化到本地磁盘**，只保留数据库会丢失 `data/secrets/master.key`，导致加密凭据无法读取。不支持 NFS / SMB。
 
-从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载同版程序、随包文件和 `SHA256SUMS`，放在同一目录。先运行校验。
+### 原生安装
 
-```bash
-sha256sum -c --ignore-missing SHA256SUMS
-```
+从 [Releases](https://github.com/nsim-project/nsim-release/releases) 下载对应架构的文件，用同版 `SHA256SUMS` 校验。二进制文件名带 `v`，例如 `nsim_v<version>_linux_amd64`。
 
-确认目标程序对应行显示 `OK` 后再安装。以下以 amd64 为例，其他架构请替换文件名。
-
-```bash
-sudo install -d -m 0755 /opt/nsim
-sudo install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
-sudo install -m 0755 nsim_v0.0.7_linux_amd64 /opt/nsim/nsim
-sudo install -m 0600 config.example.yaml /opt/nsim/config/config.yaml
-sudo install -m 0644 nsim.service /etc/systemd/system/nsim.service
-sudo systemctl daemon-reload && sudo systemctl enable --now nsim
-curl -fsS http://127.0.0.1:6746/ready
-```
-
-### 方式三：Windows 桌面托盘 / Windows 服务
-
-从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载对应架构的 `nsim_v0.0.7_windows_<arch>.exe`（支持 `amd64` / `arm64` / `386`，纯 Go 静态单文件，无黑框）与 `SHA256SUMS` 并核验 SHA-256。推荐放到用户私有目录 **`%LOCALAPPDATA%\nSIM\nsim.exe`** 后直接双击运行：
-
-- 程序常驻右下角系统托盘并自动打开 `http://127.0.0.1:6746` 完成首次引导；
-- 右键托盘菜单支持打开控制台、开机自启、自动更新开关、检查更新、打开数据/日志目录与退出；
-- 详细安装、NTFS 权限要求与 Windows 服务模式见 [Windows 安装指南](https://docs.nsim.cc/guides/deploy/install-windows/)。
-
-启动后等待 `/ready` 正文中的 `status` 为 `ok`，再打开 `http://<主机>:6746` 完成首次引导。浏览器通话、推送和扫码请参考 [HTTPS 反向代理指南](https://docs.nsim.cc/guides/deploy/https-reverse-proxy/)。
-
-## 从 v0.0.6 升级
-
-**一次性手动升级提示**：曾通过**应用内更新**升至 **v0.0.5 或 v0.0.6** 的受管原生实例因 `data/update-state.json` 保留历史 `to_version`，旧版程序无法自更新至 v0.0.7，请**一次性手动替换 v0.0.7 二进制**（或将 Docker 镜像更新至 `0.0.7` / `latest`）。全新/手动安装的 v0.0.6 / v0.0.5 实例与受管 v0.0.4 / v0.0.3 实例可直接经「设置 › 关于 › 软件更新」一键/自动升级（健康提交后最多保留 7 天内置回退点）。仍在 v0.0.2 / v0.0.1 的实例仍需手动替换一次程序或镜像。**手动替换二进制或更换容器镜像不生成内置回退点。**
-
-1. 记录旧程序或镜像版本，在运行状态下导出[加密备份](https://docs.nsim.cc/guides/deploy/backup-restore/)并检查磁盘空间。等通话、收发、代理与切卡结束再操作；如需离线副本，须先停止服务再完整复制 `config` 与整个 `data` 目录（含 `data/secrets/master.key`），切勿在进程运行时直接复制 SQLite 文件。
-2. 曾通过应用内更新升至 v0.0.5 / v0.0.6 的原生实例（或任意手动升级场景）请先用同版 `SHA256SUMS` 核验 `nsim_v0.0.7_*` 再替换实际程序路径（Windows 须先退出托盘或停服）；Docker 请固定镜像为 `ghcr.io/nsim-project/nsim:0.0.7`（或 `latest`）并执行 `docker compose pull && docker compose up -d`。新装/手动安装的 v0.0.6 / v0.0.5 及受管 v0.0.4 / v0.0.3 实例可直接经「设置 › 关于 › 软件更新」检查并安装。已有 `config.yaml` 与 `EULA.md` 相对 v0.0.6 保持完全兼容（从更早版本直升请一并核对跨过版本的升级说明）。
-3. **数据库迁移与回退兼容性**：数据格式代保持 **`1`**。**`v0.0.6 → v0.0.7` 零数据库结构变更（保持 `85 → 85`）**；从更早版本直升按序执行中间迁移（从 v0.0.5 为 `84 → 85`，从 v0.0.4 为 `83 → 85`，从 v0.0.3 / v0.0.2 为 `78 → 85`，从 v0.0.1 为 `75 → 85`），v0.0.5 及更早版本无法直接打开 85 号结构数据库。
-4. 启动时 `/ready` 可能返回 503，交接期可能返回 200 与 `maintenance`。等 `status=ok` 再核对版本（`v0.0.7`）、主密钥、在位设备，并在「设置 › 关于 › 软件更新」点击检查更新确认状态干净收敛。
-
-详见[升级与回退](https://docs.nsim.cc/guides/deploy/upgrade/)和[版本更新日志](https://docs.nsim.cc/reference/release-notes/)。
-
----
-
-## 支持平台与架构分级
-
-提供 8 种 Linux 架构与 3 种 Windows 架构的静态二进制文件，其中 7 种 Linux 架构同时提供容器镜像。具体以发行附件和已构建的镜像为准。
-
-| 分级 | 平台与架构产物 | 容器镜像（`ghcr.io/nsim-project/nsim`） | 说明 |
-| --- | --- | --- | --- |
-| **Tier-1（主力推荐）** | Linux `amd64`、`arm64` | 支持 | 推荐用于生产部署 |
-| **Tier-1（Windows 桌面 / 服务）** | Windows `amd64`、`arm64`、`386` | 无镜像 | 纯 Go 无黑框静态单文件（跳过 UPX），内置系统托盘与 SCM 服务支持；`386` 属 Tier-2 实验支持且禁用飞书渠道；主机侧 VoLTE 仅限 Linux（Windows 保留模组原生 IMS / VoLTE） |
-| **Tier-2（实验支持）** | Linux `armv7`、`armv6`、`386`、`riscv64`、`ppc64le` | 支持 | 跨平台编译与基础启动验证通过；32 位禁用飞书渠道；纯 Go Linux UAPI 按架构编码 ioctl，已修正 `ppc64le` ABI，ALSA 原生声卡通话待真机验证 |
-| **Tier-2（仅裸机）** | Linux `loong64` | 无镜像 | 未经 UPX 压缩的静态二进制（钉住的 Alpine 基础镜像不含 `loong64`） |
-
----
-
-## 安全反馈与社区支持
-
-- **安全漏洞**：请勿在公开 Issue 披露，请通过 [GitHub Private Vulnerability Reporting](https://github.com/nsim-project/nsim-release/security/advisories/new) 私密报告（详见 [`SECURITY.md`](SECURITY.md)）。
-- **故障反馈**请到「设置 › 诊断与反馈」选择「GitHub 加密包」。界面显示 20 MB，程序限额为 20 MiB。确认本地脱敏且内包已加密后，再将下载的包附到 [GitHub Issue](https://github.com/nsim-project/nsim-release/issues/new/choose)。请勿公开「本机明文核对」结果、原始现场记录、配置、密钥或回退快照。
-- **文档与交流**：
-  - 在线文档：<https://docs.nsim.cc>（[文档仓库](https://github.com/nsim-project/nsim-docs)）
-  - 在线体验（纯浏览器模拟）：<https://preview.nsim.cc>
-  - Telegram 交流群：<https://t.me/nSIMGroup> · 公告频道：<https://t.me/nSIMcc>
-
----
-
-## 本仓库文件说明
-
-| 路径 | 用途 |
+| 平台 | 启动方式 |
 | --- | --- |
-| [`config/config.example.yaml`](config/config.example.yaml) | 完整配置模板与逐项注释说明 |
-| [`deploy/docker/docker-compose.yml`](deploy/docker/docker-compose.yml) | Docker Compose 生产部署示例 |
-| [`deploy/systemd/nsim.service`](deploy/systemd/nsim.service) | Linux `systemd` 服务单元模板 |
-| [`deploy/logrotate/nsim`](deploy/logrotate/nsim) | 标准输出日志轮转配置示例 |
-| [`deploy/udev/60-nsim-modem-autosuspend.rules`](deploy/udev/60-nsim-modem-autosuspend.rules) | 宿主机可选 `udev` 规则，关闭匹配模组及标准 CCID 读卡器的 USB 自动挂起。读卡器规则不匹配厂商自定义接口类。 |
-| [`Dockerfile.release`](Dockerfile.release) 与 [`tools/pcsc-runtime/`](tools/pcsc-runtime/build.sh) | 多架构容器镜像定义与开源 PC/SC 运行时构建脚本 |
-| [`.github/workflows/publish-image.yml`](.github/workflows/publish-image.yml) | Release 发布后自动触发的多架构 GHCR 构建工作流 |
-| [`SECURITY.md`](SECURITY.md) | 安全漏洞私密报告方式与加密诊断包隐私模型 |
-| [`EULA.md`](EULA.md) / [`LICENSE`](LICENSE) / [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt) | 二进制软件许可条款与第三方开源组件声明全文 |
+| [Linux](https://docs.nsim.cc/guides/deploy/install-binary/) | 将二进制命名为 `nsim`，按指南配置 [systemd 服务](deploy/systemd/nsim.service)。 |
+| [Windows](https://docs.nsim.cc/guides/deploy/install-windows/) | 放到 `%LOCALAPPDATA%\nSIM\nsim.exe`，双击常驻托盘，或按指南注册为 SCM 服务。 |
+| [macOS](https://docs.nsim.cc/guides/deploy/try-on-mac/) | 原生独立二进制支持菜单栏常驻，**当前发行物暂未签名或公证**。需要 Linux 驱动时，可用 OrbStack 将 USB 设备透传给 Linux 容器。 |
 
----
+等待 [`/ready`](http://127.0.0.1:6746/ready) 返回 `status=ok`，打开 [http://127.0.0.1:6746](http://127.0.0.1:6746) 确认 EULA 并设置管理员口令。远程使用麦克风、摄像头扫码或 Web Push 请配置 [HTTPS 反向代理](https://docs.nsim.cc/guides/deploy/https-reverse-proxy/)，避免直接向公网开放管理端口。
 
-## License 与免责声明
+**后续升级** · 受管原生实例支持应用内自动更新，经双层 Ed25519 验签和离线预演，由外部进程守护，120 秒试运行失败时回滚。macOS `.app` 禁用原地替换。容器请更换镜像，手动替换程序和换镜像均不生成内置回退点。
 
-nSIM 为专有软件，保留一切权利，不公开源代码，向个人、家庭及组织内部（含营利性内部使用）**免费授权使用**（禁止再分发与对外代运营/托管）。完整中英双语条款以 [`EULA.md`](EULA.md)（中文为准）与 [`LICENSE`](LICENSE) 为准；第三方开源组件声明见 [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt)。
+## 支持平台
 
-nSIM 为独立开发的第三方软件，与 Quectel、Qualcomm 或任何电信运营商均无官方关联；请遵守所在地法律法规与运营商条款，切勿将本软件作为紧急通信的唯一手段。
+共 13 个原生构建目标，GHCR 多架构镜像覆盖其中 7 个 Linux 目标。构建支持不代表所有硬件组合均已实测。
+
+| 平台 | 原生架构 | GHCR | 说明 |
+| --- | --- | --- | --- |
+| Linux Tier-1 | `amd64`、`arm64` | 全部 | 主力平台，`arm64` 跳过 UPX |
+| Linux Tier-2 | `armv7`、`armv6`、`386`、`riscv64`、`ppc64le`、`loong64` | 前五项 | `loong64` 仅提供未压缩二进制，仅有编译记录。前三项禁用飞书 |
+| Windows | Tier-1 `amd64`、`arm64`，Tier-2 `386` | 无 | 纯 Go 单文件，无控制台窗口，跳过 UPX。`386` 为实验性支持，禁用飞书 |
+| macOS 13+ | Apple Silicon（`arm64`）、Intel（`amd64`） | 无 | 已用 Quectel EC20 真机验证用户态 IOKit USB QMI/QMAP、主动探测和 CoreAudio 声卡归属，并用实体读卡器验证 PC/SC。 |
+
+## 安全、隐私与反馈
+
+- **数据保护** · 数据库敏感列使用 AES-256-GCM 加密，备份支持 `age` 加密。需要运营商配置与图标时，按 PLMN 从 `carrier.nsim.cc` 获取，验证 Ed25519 签名清单及文件摘要。该分发链路不上传 IMSI、ICCID、GID 或 SPN。
+- **故障排查** · 飞行记录器保留故障现场。请在「设置 › 诊断与反馈」导出本地脱敏并用 `age` 加密的 **GitHub 加密包**（上限 20 MiB），核对后再附到 [Issue](https://github.com/nsim-project/nsim-release/issues/new/choose)。切勿上传明文核对包、原始记录、配置、主密钥或回退快照。
+- **漏洞披露** · 请参阅 [SECURITY.md](SECURITY.md)，并[私下报告安全问题](https://github.com/nsim-project/nsim-release/security/advisories/new)。
+
+## 发行仓库文件
+
+| 文件 | 用途 |
+| --- | --- |
+| [config/config.example.yaml](config/config.example.yaml) 与 [deploy/](deploy/) | 配置示例、Compose、systemd、日志轮转和 udev 规则 |
+| [Dockerfile.release](Dockerfile.release) 与 [tools/pcsc-runtime/](tools/pcsc-runtime/) | 从发行二进制打包镜像，构建开源 PC/SC 运行时 |
+| [.github/workflows/publish-image.yml](.github/workflows/publish-image.yml) | 校验发行文件并发布多架构镜像 |
+
+## 许可与免责声明
+
+nSIM 是专有闭源软件。个人、家庭与组织内部使用免费，包括商业内部使用。禁止再分发，未经书面许可不得对外托管或代运营。完整条款见 [LICENSE](LICENSE)、[EULA](EULA.md) 和[第三方许可声明](THIRD_PARTY_NOTICES.txt)。
+
+nSIM 是独立项目，非模组厂商或运营商官方产品。软件按现状提供，**不保证紧急呼叫可用，请另备紧急通信方式**。请遵守当地法规、运营商条款与录音授权要求，自行承担通信及第三方服务费用。

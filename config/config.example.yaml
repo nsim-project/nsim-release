@@ -267,6 +267,12 @@ usb:
   transport_mode: auto
   # 用户态 QMAP 协议版本：auto（默认 v1，必要时回退 v5）| v1 | v5。
   qmap_version: auto
+  # 仅 Windows 正式接管的 WinUSB 模组会话生效。system 保留系统策略（默认）；
+  # enabled 允许空闲时挂起，disabled 请求禁止挂起。驱动和系统仍可忽略请求。
+  # 不修改系统注册表，最后一个接口正常关闭时仅还原本次写入且未被外部改动的值。
+  winusb_auto_suspend: system
+  # 仅 enabled 时可指定非零挂起延迟，单位毫秒。0 保留驱动原值。
+  winusb_suspend_delay_ms: 0
 
 # ── USB 端口卡死自愈 ────────────────────────────────────────────────
 #

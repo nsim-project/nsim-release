@@ -252,6 +252,16 @@ esim:
   #   legacy_separate  应急回退：使用独立 qmi-proxy 连接（QMIUIMTransport）。
   qmi_transport_mode: shared_mux
 
+# ── GSMA TS.43 ODSA 站点级安全白名单 ─────────────────────────────────
+#
+# 默认全部留空（fail-closed），不影响普通 EAP-AKA 与临时令牌转移；仅在需要启用
+# 交互式 302 OIDC 登录或受控运营商 WebSheet 扩展域名时显式配置。
+odsa:
+  # 允许交互式 302 OIDC 回调的可信主机列表（纯主机名或 host:port，不含 scheme/路径/通配符；如 ["callback.carrier.example"]，:443 与默认 HTTPS 端口等价）。留空默认禁用。
+  oidc_callback_allowed_hosts: []
+  # 显式信任的运营商 WebSheet 主机列表（纯主机名或 host:port，不含 scheme/路径/通配符；如 ["portal.carrier.example"]，:443 与默认 HTTPS 端口等价）。留空默认不额外信任。
+  websheet_trusted_hosts: []
+
 # ── USB 传输与用户态 QMAP ──────────────────────────────────────────
 #
 # 控制纯 Go 用户态 USB（usbfs + gVisor）与操作系统内核驱动之间的路由策略。
